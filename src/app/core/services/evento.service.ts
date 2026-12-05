@@ -3,6 +3,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { Evento, EventoFiltro, EventoRequest, EventoUpdate } from '../models/evento.model';
+import { Mapa } from '../models/mapa.model';
 
 @Injectable({ providedIn: 'root' })
 export class EventoService {
@@ -21,6 +22,11 @@ export class EventoService {
   // GET /api/eventos/{id} (público)
   obtener(id: number): Observable<Evento> {
     return this.http.get<Evento>(`${this.url}/${id}`);
+  }
+
+  // GET /api/eventos/{id}/mapa (público). Stands y espacios de la feria, para dibujar el mapa
+  obtenerMapa(id: number): Observable<Mapa> {
+    return this.http.get<Mapa>(`${this.url}/${id}/mapa`);
   }
 
   // POST /api/eventos (ORGANIZADOR). El organizador sale del token; el estado arranca en "Activo"

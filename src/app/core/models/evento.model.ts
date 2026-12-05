@@ -11,6 +11,11 @@ export interface Evento {
   entradaGratuita: boolean;
   precioEntradaTexto: string;
   metrosCuadrados: string;
+// Opcionales para no romper los datos de prueba de otras pantallas.
+// Quedan null en las ferias creadas antes del mapa
+  filasMapa?: number | null;
+  columnasMapa?: number | null;
+  precioStand?: number | null;
   idLocalidad: number;
   nombreLocalidad: string;
   idUsuario: number;
