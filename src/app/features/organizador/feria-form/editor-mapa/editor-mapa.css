@@ -1,0 +1,130 @@
+.editor-mapa {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+fieldset {
+  margin: 0;
+  min-width: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+
+legend {
+  padding: 0 var(--space-2);
+  font-weight: 600;
+}
+
+.campos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
+.campos .form-group {
+  flex: 1 1 120px;
+}
+
+.medidas summary {
+  cursor: pointer;
+  color: var(--color-primary);
+  font-weight: 500;
+}
+
+.medidas[open] summary {
+  margin-bottom: var(--space-3);
+}
+
+/* ---------- Paleta ---------- */
+.paleta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.paleta-opcion {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.paleta-opcion.elegida {
+  border-color: var(--color-primary);
+  box-shadow: inset 0 0 0 1px var(--color-primary);
+  font-weight: 600;
+}
+
+.muestra {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+/* ---------- Mapa ---------- */
+/* Si el mapa no entra (celular), se desliza de costado sin romper la página */
+.mapa-scroll {
+  overflow-x: auto;
+  padding-bottom: var(--space-2);
+}
+
+.mapa {
+  display: grid;
+  gap: var(--space-1);
+  user-select: none;
+}
+
+.celda {
+  aspect-ratio: 1;
+  min-width: 32px;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.paleta-opcion:disabled,
+.celda:disabled {
+  cursor: not-allowed;
+}
+
+.celda:focus-visible,
+.paleta-opcion:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* Colores de cada tipo (solo variables de styles.css) */
+.celda-stand         { background-color: var(--color-surface);       border-color: var(--color-secondary); color: var(--color-primary); }
+.celda-pasillo       { background-color: var(--color-surface-alt);   border-style: dashed; }
+.celda-banos         { background-color: var(--estado-ocupado-bg);   color: var(--estado-ocupado-text); }
+.celda-patio_comidas { background-color: var(--estado-agotado-bg);   color: var(--estado-agotado-text); }
+.celda-escenario     { background-color: var(--estado-cancelado-bg); color: var(--estado-cancelado-text); }
+.celda-entrada       { background-color: var(--color-accent);        color: var(--color-text); }
+
+.resumen {
+  flex-wrap: wrap;
+}
+
+.resumen p {
+  margin: 0;
+}
