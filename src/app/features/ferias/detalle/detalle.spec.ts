@@ -188,7 +188,18 @@ describe('Detalle', () => {
     );
     expect(botones.length).toBe(0);
   });
-    it('con sesión pide el teléfono del organizador y muestra el botón de WhatsApp', () => {
+
+  it('en una feria que ya terminó no muestra acciones de reserva', () => {
+    estadoFeria = 'Finalizado';
+    const el = crear().nativeElement as HTMLElement;
+
+    expect(el.textContent).toContain('ya terminó');
+    const botones = Array.from(el.querySelectorAll('button')).filter((b) => b.textContent?.includes('Reservar'),
+    );
+    expect(botones.length).toBe(0);
+  });
+
+  it('con sesión pide el teléfono del organizador y muestra el botón de WhatsApp', () => {
     const el = crear().nativeElement as HTMLElement;
 
     expect(obtenerUsuario).toHaveBeenCalledWith(5);

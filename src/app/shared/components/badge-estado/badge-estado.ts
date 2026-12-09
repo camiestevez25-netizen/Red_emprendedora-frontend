@@ -1,6 +1,6 @@
 import { Component, computed, input } from '@angular/core';
 
-export type Estado = 'Activo' | 'Agotado' | 'Cancelado' | 'Disponible' | 'Ocupado';
+export type Estado = 'Activo' | 'Agotado' | 'Cancelado' | 'Finalizado' | 'Disponible' | 'Ocupado';
 
 // Uso: <app-badge-estado [estado]="evento.estado" />
 //      <app-badge-estado [estado]="stand.estadoStandTexto" />

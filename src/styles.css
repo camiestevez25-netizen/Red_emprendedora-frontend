@@ -334,6 +334,7 @@ textarea.ng-invalid.ng-touched {
 .badge-disponible { background-color: var(--estado-activo-bg);    color: var(--estado-activo-text); }
 .badge-agotado    { background-color: var(--estado-agotado-bg);   color: var(--estado-agotado-text); }
 .badge-cancelado  { background-color: var(--estado-cancelado-bg); color: var(--estado-cancelado-text); }
+.badge-finalizado  { background-color: var(--estado-finalizado-bg); color: var(--estado-finalizado-text); }
 .badge-ocupado    { background-color: var(--estado-ocupado-bg);   color: var(--estado-ocupado-text); }
 
 /* Etiqueta neutra (ej. "Entrada gratuita", "$ 1.500") */
