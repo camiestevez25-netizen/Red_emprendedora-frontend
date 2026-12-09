@@ -1,0 +1,88 @@
+<div class="editor-mapa">
+  @if (bloqueado()) {
+    <div class="alert alert-warning">
+      El mapa no se puede cambiar porque la feria ya tiene stands reservados. El precio del stand sí se puede cambiar.
+    </div>
+  }
+
+  <fieldset [disabled]="bloqueado()">
+    <legend>Tamaño del espacio</legend>
+    <p class="form-help">Cada celda del mapa es de 3 x 3 m. Máximo {{ maximo }} x {{ maximo }} celdas.</p>
+
+    <div class="campos">
+      <div class="form-group">
+        <label for="mapa-filas">Filas *</label>
+        <input #campoFilas id="mapa-filas" name="mapaFilas" type="number" min="1" [max]="maximo" step="1"
+               [value]="filas()" (change)="cambiarFilas(campoFilas)" />
+      </div>
+      <div class="form-group">
+        <label for="mapa-columnas">Columnas *</label>
+        <input #campoColumnas id="mapa-columnas" name="mapaColumnas" type="number" min="1" [max]="maximo" step="1"
+               [value]="columnas()" (change)="cambiarColumnas(campoColumnas)" />
+      </div>
+    </div>
+
+    <details class="medidas">
+      <summary>¿Sabés las medidas del espacio? Calculá las filas y columnas</summary>
+      <div class="campos">
+        <div class="form-group">
+          <label for="mapa-ancho">Ancho (m)</label>
+          <input id="mapa-ancho" name="mapaAncho" type="number" min="3" step="0.5" placeholder="Ej. 18"
+                 [(ngModel)]="ancho" [ngModelOptions]="{ standalone: true }" />
+        </div>
+        <div class="form-group">
+          <label for="mapa-largo">Largo (m)</label>
+          <input id="mapa-largo" name="mapaLargo" type="number" min="3" step="0.5" placeholder="Ej. 15"
+                 [(ngModel)]="largo" [ngModelOptions]="{ standalone: true }" />
+        </div>
+      </div>
+      <button type="button" class="btn btn-secondary btn-sm" (click)="usarMedidas()">Calcular filas y columnas</button>
+      @if (avisoMedidas()) {
+        <p class="form-help" aria-live="polite">{{ avisoMedidas() }}</p>
+      }
+    </details>
+  </fieldset>
+
+  <div>
+    <p class="form-help">
+      Elegí un tipo y hacé clic en las celdas para cambiarlas. Con el mouse también podés mantener apretado y arrastrar.
+    </p>
+    <div class="paleta" role="group" aria-label="Tipo de celda">
+      @for (tipo of tipos; track tipo) {
+        <button type="button" class="paleta-opcion" [class.elegida]="tipo === tipoElegido()"
+                [attr.aria-pressed]="tipo === tipoElegido()" [disabled]="bloqueado()" (click)="tipoElegido.set(tipo)">
+          <span class="muestra celda-{{ tipo.toLowerCase() }}" aria-hidden="true">{{ abreviaturas[tipo] }}</span>
+          {{ nombres[tipo] }}
+        </button>
+      }
+    </div>
+  </div>
+
+  <div class="mapa-scroll">
+    <div class="mapa" [style.grid-template-columns]="'repeat(' + columnas() + ', minmax(32px, 1fr))'"
+         [style.max-width.px]="columnas() * 48">
+      @for (fila of grilla(); track $index; let f = $index) {
+        @for (tipo of fila; track $index; let c = $index) {
+          <button type="button" class="celda celda-{{ tipo.toLowerCase() }}" [disabled]="bloqueado()"
+                  [attr.aria-label]="'Fila ' + (f + 1) + ', columna ' + (c + 1) + ': ' + nombres[tipo] + (numeros()[f][c] ? ' ' + numeros()[f][c] : '')"
+                  (pointerdown)="empezarAPintar($event, f, c)" (pointerenter)="seguirPintando(f, c)" (click)="pintar(f, c)">
+            {{ tipo === 'STAND' ? numeros()[f][c] : abreviaturas[tipo] }}
+          </button>
+        }
+      }
+    </div>
+  </div>
+
+  <div class="flex-between resumen">
+    <p aria-live="polite">
+      <strong>{{ cantidadStands() }} stands</strong>
+      <span class="text-muted"> · {{ filas() }} x {{ columnas() }} celdas · {{ metros() }} m²</span>
+    </p>
+    <button type="button" class="btn btn-secondary btn-sm" [disabled]="bloqueado()" (click)="volverAPropuesta()">
+      Volver a la propuesta automática
+    </button>
+  </div>
+  @if (cantidadStands() === 0) {
+    <span class="form-error">El mapa tiene que tener al menos un stand.</span>
+  }
+</div>
