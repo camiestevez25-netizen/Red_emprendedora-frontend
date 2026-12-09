@@ -11,7 +11,7 @@ function feria(id: number, nombre: string, fechaInicio: string): Evento {
   return {
     id, nombre, fechaInicio, fechaFin: fechaInicio, estado: 'Activo',
     precioEntrada: 0, entradaGratuita: true, precioEntradaTexto: 'Entrada gratuita',
-    metrosCuadrados: '100', idLocalidad: 1, nombreLocalidad: 'Tandil',
+    metrosCuadrados: 100, idLocalidad: 1, nombreLocalidad: 'Tandil',
     idUsuario: 1, nombreOrganizador: 'Org',
   };
 }

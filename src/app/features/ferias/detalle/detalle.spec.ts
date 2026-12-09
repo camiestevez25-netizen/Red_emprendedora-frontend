@@ -24,7 +24,7 @@ function feria(estado: Evento['estado']): Evento {
     nombreLocalidad: 'Tandil',
     nombreOrganizador: 'Agus',
     idUsuario: 5 ,
-    metrosCuadrados: '200 m²',
+    metrosCuadrados: 200,
   } as Evento;
 }
 

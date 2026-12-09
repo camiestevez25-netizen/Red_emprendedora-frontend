@@ -61,24 +61,25 @@
             <input id="precioEntrada" name="precioEntrada" type="number" min="0" step="1" placeholder="0"
                    [(ngModel)]="datos.precioEntrada" #precio="ngModel" />
             <span class="form-help">Vacío o 0 = entrada gratuita</span>
-            @if (precio.value < 0) { <span class="form-error">El precio no puede ser negativo.</span> }
-            <app-error-campo [errores]="errores()" campo="precioEntrada" />
-          </div>
-
-          <div class="form-group">
-            <label for="metrosCuadrados">Superficie (m²) *</label>
-            <input id="metrosCuadrados" name="metrosCuadrados" type="text" maxlength="25" placeholder="Ej. 150"
-                   [(ngModel)]="datos.metrosCuadrados" #metros="ngModel" required
-                   [disabled]="metrosBloqueados()" />
-            @if (metrosBloqueados()) {
-              <span class="form-help">No se puede cambiar porque la feria ya tiene stands reservados.</span>
-            }
-            @if ((metros.touched || form.submitted) && metros.errors?.['required']) {
-              <span class="form-error">Indicá la superficie.</span>
-            }
-            <app-error-campo [errores]="errores()" campo="metrosCuadrados" />
-          </div>
+            @if (precio.value < 0) { <span class="form-error">El precio no puede ser negativo.</span> 
+          }
+          <app-error-campo [errores]="errores()" campo="precioEntrada" />
         </div>
+          
+        <div class="form-group">
+          <label for="precioStand">Precio de cada stand ($){{ precioStandObligatorio() ? ' *' : '' }}</label>
+          <input id="precioStand" name="precioStand" type="number" min="0" step="1" placeholder="Ej. 15000"
+          [(ngModel)]="datos.precioStand" #precioStand="ngModel" [required]="precioStandObligatorio()" />
+          @if (esEdicion) {
+            <span class="form-help">Si lo cambiás, se actualiza en los stands que siguen libres.</span>
+          }
+          @if ((precioStand.touched || form.submitted) && precioStand.errors?.['required']) {
+            <span class="form-error">Indicá el precio del stand.</span>
+          }
+          @if (precioStand.value < 0) { <span class="form-error">El precio no puede ser negativo.</span> }
+          <app-error-campo [errores]="errores()" campo="precioStand" />
+        </div>
+      </div>
 
         <div class="form-group">
           <label for="idLocalidad">Localidad *</label>
@@ -94,6 +95,15 @@
           <app-error-campo [errores]="errores()" campo="idLocalidad" />
         </div>
       </fieldset>
+
+      <h2 class="subtitulo">Mapa de stands</h2>
+      @if (feriaSinMapa()) {
+        <p class="form-help"> 
+          Esta feria se reó antes del mapa. Si diseñás uno y guardás, sus stands se reemplazan por los del mapa.
+        </p>
+      }
+      <app-editor-mapa [inicial]="mapaGuardado()" [bloqueado]="mapaBloqueado()" (cambio)="cambiarMapa($event)" />
+      <app-error-campo [errores]="errores()" campo="mapa" />
 
       <div class="card-body acciones">
         @if (esEdicion && !soloLectura()) {

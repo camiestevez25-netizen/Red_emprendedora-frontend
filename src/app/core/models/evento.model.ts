@@ -1,3 +1,5 @@
+import {MapaRequest } from './mapa.model';
+
 export type EstadoEvento = 'Activo' | 'Agotado' | 'Cancelado';
 
 // GET /api/eventos y GET /api/eventos/{id}
@@ -10,7 +12,8 @@ export interface Evento {
   precioEntrada: number | null;
   entradaGratuita: boolean;
   precioEntradaTexto: string;
-  metrosCuadrados: string;
+  metrosCuadrados: number; // filas x columnas x 9 (en las ferias viejas, lo que se cargó)
+
 // Opcionales para no romper los datos de prueba de otras pantallas.
 // Quedan null en las ferias creadas antes del mapa
   filasMapa?: number | null;
@@ -28,11 +31,13 @@ export interface EventoRequest {
   fechaInicio: string; // uuuu-M-d
   fechaFin: string;
   precioEntrada: number | null; // >= 0
-  metrosCuadrados: string; // máx. 25
+  precioStand: number; // >= 0, lo que toman todos los stands
+  mapa: MapaRequest; // los m2 los calcula el backend con el mapa
   idLocalidad: number;
 }
 
 // PUT /api/eventos/{id}: solo se modifica lo que se manda
+// precioStand cambia el precio de los stands libres; mapa rediseña la feria (si no hay reservas)
 export type EventoUpdate = Partial<EventoRequest>;
 
 // Filtros de GET /api/eventos

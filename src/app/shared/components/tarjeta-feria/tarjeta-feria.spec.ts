@@ -12,7 +12,7 @@ const evento: Evento = {
   precioEntrada: 0,
   entradaGratuita: true,
   precioEntradaTexto: 'Entrada gratuita',
-  metrosCuadrados: '150',
+  metrosCuadrados: 150,
   idLocalidad: 1,
   nombreLocalidad: 'San Isidro',
   idUsuario: 2,
