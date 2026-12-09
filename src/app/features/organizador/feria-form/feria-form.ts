@@ -6,26 +6,36 @@ import { LocalidadService } from '../../../core/services/localidad.service';
 import { EventoService } from '../../../core/services/evento.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { Evento, EventoRequest, EventoUpdate } from '../../../core/models/evento.model';
+import { Mapa, MapaRequest } from '../../../core/models/mapa.model';
 import { Localidad } from '../../../core/models/localidad.model';
 import { leerError } from '../../../core/utils/api-error.util';
 import { BadgeEstado } from '../../../shared/components/badge-estado/badge-estado';
 import { ErrorCampo } from '../../../shared/components/error-campo/error-campo';
 import { CancelarFeria } from '../../../shared/components/cancelar-feria/cancelar-feria';
 import { StandService } from '../../../core/services/stand.service';
+import { EditorMapa } from './editor-mapa/editor-mapa';
 
-// Igual que EventoRequest, pero la localidad arranca sin elegir
-type DatosFeria = Omit<EventoRequest, 'idLocalidad'> & { idLocalidad: number | null };
+// Lo que se carga en los campos. Localidad y precio del stand arrancan vacíos
+interface DatosFeria {
+  nombre: string;
+  fechaInicio: string;
+  fechaFin: string;
+  precioEntrada: number | null;
+  precioStand: number | null;
+  idLocalidad: number | null;
+}
 
 @Component({
   selector: 'app-feria-form',
-  imports: [FormsModule, RouterLink, BadgeEstado, ErrorCampo, CancelarFeria],
+  imports: [FormsModule, RouterLink, BadgeEstado, ErrorCampo, CancelarFeria, EditorMapa],
   templateUrl: './feria-form.html',
   styleUrl: './feria-form.css',
 })
 export class FeriaForm {
   private readonly eventoService = inject(EventoService);
   private readonly auth = inject(AuthService);
-  private readonly localidadService = inject(LocalidadService);  private readonly route = inject(ActivatedRoute);
+  private readonly localidadService = inject(LocalidadService);
+  private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly standService = inject(StandService);
 
@@ -38,11 +48,13 @@ export class FeriaForm {
     fechaInicio: '',
     fechaFin: '',
     precioEntrada: null,
-    metrosCuadrados: '',
+    precioStand: null,
     idLocalidad: null,
   };
 
   readonly evento = signal<Evento | null>(null); // la feria original (solo al editar)
+  readonly mapaGuardado = signal<Mapa | null>(null); // el mapa original (solo al editar)
+  readonly mapa = signal<MapaRequest | null>(null); // el diseño actual del editor
   readonly localidades = signal<Localidad[]>([]);
   readonly cargando = signal(this.esEdicion);
   readonly guardando = signal(false);
@@ -52,8 +64,20 @@ export class FeriaForm {
   readonly modalCancelar = signal(false);
   readonly ocupados = signal(0);
 
-  // Con stands reservados el backend no deja cambiar los m²
-  readonly metrosBloqueados = computed(() => this.ocupados() > 0);
+  // Con stands reservados el backend no deja cambiar el mapa
+  readonly mapaBloqueado = computed(() => this.ocupados() > 0);
+
+  // Feria creada antes del mapa: el editor arranca con la propuesta automática
+  readonly feriaSinMapa = computed(() => this.mapaGuardado()?.aEscala === false);
+
+  // Si todas las celdas son baños, pasillos, etc., no queda ningún stand
+  readonly sinStands = computed(() => {
+    const m = this.mapa();
+    return m !== null && m.celdas.length === m.filas * m.columnas;
+  });
+
+  // Al editar una feria vieja que nunca tuvo precio de stand, no se obliga a ponerle uno
+  readonly precioStandObligatorio = computed(() => !this.esEdicion || this.evento()?.precioStand != null);
 
   readonly cancelada = computed(() => this.evento()?.estado === 'Cancelado');
   readonly noEsMia = computed(() => {
@@ -62,16 +86,24 @@ export class FeriaForm {
   });
   readonly soloLectura = computed(() => this.cancelada() || this.noEsMia());
 
+  // El primer diseño que avisa el editor (el guardado o la propuesta), para saber si se cambió
+  private mapaOriginal: string | null = null;
+
   constructor() {
     this.cargarLocalidades();
     if (this.esEdicion) this.cargarEvento();
+  }
+
+  cambiarMapa(mapa: MapaRequest): void {
+    this.mapa.set(mapa);
+    if (this.mapaOriginal === null) this.mapaOriginal = JSON.stringify(mapa);
   }
 
   guardar(form: NgForm): void {
     this.mensajeError.set('');
     this.mensajeOk.set('');
     this.errores.set({});
-    if (form.invalid || this.soloLectura()) return;
+    if (form.invalid || this.soloLectura() || this.sinStands()) return;
 
     // El input de fecha da "2026-04-12": se puede comparar como texto
     if (this.datos.fechaFin < this.datos.fechaInicio) {
@@ -84,7 +116,8 @@ export class FeriaForm {
       fechaInicio: this.datos.fechaInicio,
       fechaFin: this.datos.fechaFin,
       precioEntrada: this.datos.precioEntrada ?? null, // vacío = el backend lo pone en 0 (gratuita)
-      metrosCuadrados: this.datos.metrosCuadrados.trim(),
+      precioStand: this.datos.precioStand!,
+      mapa: this.mapa()!,
       idLocalidad: this.datos.idLocalidad!,
     };
 
@@ -93,6 +126,7 @@ export class FeriaForm {
       this.eventoService.actualizar(this.id!, this.soloCambios(cuerpo)).subscribe({
         next: (actualizado) => {
           this.evento.set(actualizado);
+          this.mapaOriginal = JSON.stringify(cuerpo.mapa); // lo guardado pasa a ser el original
           this.guardando.set(false);
           this.mensajeOk.set('Los cambios se guardaron');
         },
@@ -100,13 +134,14 @@ export class FeriaForm {
       });
     } else {
       this.eventoService.crear(cuerpo).subscribe({
-        // Recién creada no tiene stands: se va directo a cargarlos
+        // Los stands ya se crearon con el mapa: se va a verlos
         next: (creada) => this.router.navigate(['/organizador/ferias', creada.id, 'stands']),
         error: (err: HttpErrorResponse) => this.mostrarError(err),
       });
     }
   }
 
+  // Trae la feria y su mapa. El editor aparece recién cuando están los dos
   private cargarEvento(): void {
     this.eventoService.obtener(this.id!).subscribe({
       next: (e) => {
@@ -115,18 +150,26 @@ export class FeriaForm {
           fechaInicio: e.fechaInicio,
           fechaFin: e.fechaFin,
           precioEntrada: e.precioEntrada,
-          metrosCuadrados: e.metrosCuadrados,
+          precioStand: e.precioStand ?? null,
           idLocalidad: e.idLocalidad,
         };
         this.evento.set(e);
-        this.cargando.set(false);
         this.contarOcupados();
+        this.eventoService.obtenerMapa(this.id!).subscribe({
+          next: (m) => {
+            this.mapaGuardado.set(m);
+            this.cargando.set(false);
+          },
+          error: (err: HttpErrorResponse) => this.errorAlCargar(err),
+        });
       },
-      error: (err: HttpErrorResponse) => {
-        this.cargando.set(false);
-        this.mensajeError.set(leerError(err).mensaje);
-      },
+      error: (err: HttpErrorResponse) => this.errorAlCargar(err),
     });
+  }
+
+  private errorAlCargar(err: HttpErrorResponse): void {
+    this.cargando.set(false);
+    this.mensajeError.set(leerError(err).mensaje);
   }
 
   // GET /stands/evento/{id}/contar-ocupados
@@ -139,12 +182,12 @@ export class FeriaForm {
   private cargarLocalidades(): void {
     this.localidadService.listar().subscribe({
       next: (lista) => this.localidades.set(lista),
-      error: (err: HttpErrorResponse) =>
-    this.mensajeError.set(leerError(err).mensaje),
+      error: (err: HttpErrorResponse) => this.mensajeError.set(leerError(err).mensaje),
     });
   }
 
-  // En el PUT se manda solo lo que cambió respecto de la feria original
+  // En el PUT se manda solo lo que cambió respecto de la feria original.
+  // El mapa va solo si se tocó: si no, el backend no regenera los stands
   private soloCambios(cuerpo: EventoRequest): EventoUpdate {
     const original = this.evento()!;
     const cambios: EventoUpdate = {};
@@ -152,7 +195,10 @@ export class FeriaForm {
     if (cuerpo.fechaInicio !== original.fechaInicio) cambios.fechaInicio = cuerpo.fechaInicio;
     if (cuerpo.fechaFin !== original.fechaFin) cambios.fechaFin = cuerpo.fechaFin;
     if (cuerpo.precioEntrada !== original.precioEntrada) cambios.precioEntrada = cuerpo.precioEntrada ?? 0;
-    if (cuerpo.metrosCuadrados !== original.metrosCuadrados) cambios.metrosCuadrados = cuerpo.metrosCuadrados;
+    if (cuerpo.precioStand != null && cuerpo.precioStand !== original.precioStand) {
+      cambios.precioStand = cuerpo.precioStand;
+    }
+    if (!this.mapaBloqueado() && JSON.stringify(cuerpo.mapa) !== this.mapaOriginal) cambios.mapa = cuerpo.mapa;
     if (cuerpo.idLocalidad !== original.idLocalidad) cambios.idLocalidad = cuerpo.idLocalidad;
     return cambios;
   }
@@ -176,5 +222,4 @@ export class FeriaForm {
       error: () => this.router.navigate(['/organizador']),
     });
   }
-
 }
