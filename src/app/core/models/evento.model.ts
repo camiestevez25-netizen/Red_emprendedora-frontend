@@ -1,6 +1,6 @@
 import {MapaRequest } from './mapa.model';
 
-export type EstadoEvento = 'Activo' | 'Agotado' | 'Cancelado';
+export type EstadoEvento = 'Activo' | 'Agotado' | 'Cancelado' | 'Finalizado';
 
 // GET /api/eventos y GET /api/eventos/{id}
 export interface Evento {

@@ -77,6 +77,10 @@
         <div class="alert alert-warning" role="status">
           Esta feria fue cancelada, por eso no se pueden reservar stands.
         </div>
+      } @else if (finalizada()) {
+        <div class="alert alert-warning" role="status">
+          Esta feria ya terminó, por eso no se pueden reservar stands.
+        </div>
       }
 
       @if (mensajeOk()) {
@@ -107,7 +111,7 @@
             <span class="tag">{{ precio(s.costoStand) }}</span>
 
             @if (s.estadoStand) {
-              @if (!cancelada()) {
+              @if (!cancelada() && !finalizada()) {
                 <button
                   type="button"
                   class="btn btn-primary btn-sm"

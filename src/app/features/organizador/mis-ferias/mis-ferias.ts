@@ -29,7 +29,7 @@ export class MisFerias {
   private readonly eventoService = inject(EventoService);
   private readonly standService = inject(StandService);
 
-  readonly estados: EstadoEvento[] = ['Activo', 'Agotado', 'Cancelado'];
+  readonly estados: EstadoEvento[] = ['Activo', 'Agotado', 'Finalizado', 'Cancelado'];
 
   readonly ferias = signal<Evento[]>([]);
   readonly cargando = signal(true);

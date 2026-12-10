@@ -20,7 +20,7 @@ export class Explorar {
   private readonly eventoService = inject(EventoService);
   private readonly localidadService = inject(LocalidadService);
 
-  readonly estados: EstadoEvento[] = ['Activo', 'Agotado', 'Cancelado'];
+  readonly estados: EstadoEvento[] = ['Activo', 'Agotado', 'Finalizado', 'Cancelado'];
 
   readonly eventos = signal<Evento[]>([]);
   readonly estado = signal<EstadoEvento | ''>(''); // '' = todos los estados

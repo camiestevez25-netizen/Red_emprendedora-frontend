@@ -67,6 +67,7 @@ export class Detalle {
   readonly imagenFallo = signal(false);
 
   readonly cancelada = computed(() => this.evento()?.estado === 'Cancelado');
+  readonly finalizada = computed (() => this.evento()?.estado === 'Finalizado');
   readonly disponibles = computed(() => this.stands().filter((s) => s.estadoStand).length);
 
   readonly mensajeModal = computed(() => {
