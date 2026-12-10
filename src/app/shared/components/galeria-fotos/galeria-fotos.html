@@ -1,0 +1,83 @@
+<section class="galeria" aria-labelledby="titulo-fotos">
+  <div class="galeria-encabezado">
+    <h2 id="titulo-fotos">Fotos</h2>
+    @if (fotos().length > 0) {
+      <p class="text-muted">{{ fotos().length }} de {{ maximo }}</p>
+    }
+    @if (puedeSubir() && !lleno()) {
+      <label class="btn btn-secondary btn-sm subir" [class.deshabilitado]="subiendo()">
+        <span class="icon icon-sm" aria-hidden="true">add_photo_alternate</span>
+        {{ subiendo() ? 'Subiendo…' : 'Subir foto' }}
+        <input
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          [disabled]="subiendo()"
+          (change)="elegirArchivo($event)"
+        />
+      </label>
+    }
+  </div>
+
+  @if (error()) {
+    <div class="alert alert-error" role="alert">{{ error() }}</div>
+  }
+
+  @if (cargando()) {
+    <p class="text-muted">Cargando fotos…</p>
+  } @else if (fotos().length === 0) {
+    <p class="text-muted vacio">
+      Todavía no hay fotos de esta feria.
+      @if (puedeSubir()) {
+        ¡Subí la primera!
+      }
+    </p>
+  } @else {
+    <ul class="grilla">
+      @for (f of fotos(); track f.idFoto; let i = $index) {
+        <li class="miniatura">
+          <button type="button" class="ver" [attr.aria-label]="'Ver foto ' + (i + 1) + ' en grande'" (click)="abrir(i)">
+            <img [src]="f.url" [alt]="'Foto ' + (i + 1) + ' de la feria, subida por ' + f.nombreUsuario" loading="lazy" />
+          </button>
+          @if (puedeBorrar(f)) {
+            <button type="button" class="borrar" aria-label="Borrar foto" (click)="pedirBorrar(f)">
+              <span class="icon icon-sm" aria-hidden="true">delete</span>
+            </button>
+          }
+        </li>
+      }
+    </ul>
+  }
+</section>
+
+<!-- Vista grande -->
+@if (fotoAbierta(); as f) {
+  <div class="visor" role="dialog" aria-modal="true" aria-label="Foto en grande" (click)="cerrar()">
+    <img [src]="f.url" [alt]="'Foto subida por ' + f.nombreUsuario" (click)="$event.stopPropagation()" />
+    <p class="visor-pie" (click)="$event.stopPropagation()">
+      {{ (abierta() ?? 0) + 1 }} de {{ fotos().length }} · Subida por {{ f.nombreUsuario }}
+    </p>
+    <button type="button" class="visor-btn cerrar" aria-label="Cerrar" (click)="cerrar()">
+      <span class="icon" aria-hidden="true">close</span>
+    </button>
+    @if (fotos().length > 1) {
+      <button type="button" class="visor-btn anterior" aria-label="Foto anterior" (click)="$event.stopPropagation(); mover(-1)">
+        <span class="icon" aria-hidden="true">chevron_left</span>
+      </button>
+      <button type="button" class="visor-btn siguiente" aria-label="Foto siguiente" (click)="$event.stopPropagation(); mover(1)">
+        <span class="icon" aria-hidden="true">chevron_right</span>
+      </button>
+    }
+  </div>
+}
+
+<app-modal-confirmacion
+  [abierto]="aBorrar() !== null"
+  titulo="¿Borrar foto?"
+  mensaje="La foto se va a borrar de la feria. Esta acción no se puede deshacer."
+  textoConfirmar="Borrar"
+  tipo="peligro"
+  [cargando]="borrando()"
+  [error]="errorBorrar()"
+  (confirmar)="borrar()"
+  (cancelar)="cancelarBorrar()"
+/>

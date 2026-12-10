@@ -14,12 +14,13 @@ import { RangoFechasPipe } from '../../../shared/pipes/rango-fechas-pipe';
 import { formatoPrecio } from '../../../shared/utils/precio';
 import { UsuarioService } from '../../../core/services/usuario.service';
 import { enlaceWhatsapp } from '../../../shared/utils/whatsapp';
+import { GaleriaFotos } from '../../../shared/components/galeria-fotos/galeria-fotos';
 
 const CANTIDAD_FOTOS = 4;
 
 @Component({
   selector: 'app-detalle',
-  imports: [RouterLink, BadgeEstado, ModalConfirmacion, RangoFechasPipe],
+  imports: [RouterLink, BadgeEstado, ModalConfirmacion, RangoFechasPipe, GaleriaFotos],
   templateUrl: './detalle.html',
   styleUrl: './detalle.css',
 })
@@ -69,6 +70,17 @@ export class Detalle {
   readonly cancelada = computed(() => this.evento()?.estado === 'Cancelado');
   readonly finalizada = computed (() => this.evento()?.estado === 'Finalizado');
   readonly disponibles = computed(() => this.stands().filter((s) => s.estadoStand).length);
+
+  // Fotos: puede subir la organizadora de la feria o una emprendedora con un stand reservado en ella
+  readonly puedeSubirFotos = computed(() => {
+    const usuario = this.auth.usuarioActual();
+    const feria = this.evento();
+    if (!usuario || !feria) return false;
+    return (
+      feria.idUsuario === usuario.idUsuario ||
+      this.stands().some((s) => !s.estadoStand && s.idUsuario === usuario.idUsuario)
+    );
+  });
 
   readonly mensajeModal = computed(() => {
     const stand = this.standElegido();
