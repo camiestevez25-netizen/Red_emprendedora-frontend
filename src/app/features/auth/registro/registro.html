@@ -186,12 +186,17 @@
                   id="tipoEmprendimiento"
                   name="tipoEmprendimiento"
                   [(ngModel)]="datos.tipoEmprendimiento"
+                  #campoTipo="ngModel"
+                  required
                 >
                   <option value="">Elegí una opción</option>
                   @for (tipo of tiposEmprendimiento; track tipo) {
                     <option [value]="tipo">{{ tipo }}</option>
                   }
                 </select>
+                @if ((campoTipo.touched || form.submitted) && campoTipo.errors?.['required']) {
+                  <span class="form-error">Elegí el tipo de emprendimiento</span>
+                }
                 <app-error-campo [errores]="errores()" campo="tipoEmprendimiento" />
               </div>
             </div>
