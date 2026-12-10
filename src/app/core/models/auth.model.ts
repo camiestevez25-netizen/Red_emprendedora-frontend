@@ -25,3 +25,19 @@ export interface Sesion {
   roles: Rol[];
   venceEn: number; // timestamp en ms (Date.now() + expiraEnMs)
 }
+
+// POST /api/auth/olvide-contrasena
+export interface OlvideContrasenaRequest {
+  email: string;
+}
+
+// POST /api/auth/restablecer-contrasena
+export interface RestablecerContrasenaRequest {
+  token: string;
+  contrasenaNueva: string;
+}
+
+// Respuesta de los dos endpoints de recuperación
+export interface MensajeResponse {
+  mensaje: string;
+}

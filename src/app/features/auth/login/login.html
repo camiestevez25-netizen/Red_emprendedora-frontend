@@ -68,10 +68,13 @@
             }
           </div>
 
-          <label class="recordarme">
-            <input type="checkbox" name="recordarme" [(ngModel)]="recordarme" />
-            Recordarme
-          </label>
+          <div class="login-opciones">
+            <label class="recordarme">
+              <input type="checkbox" name="recordarme" [(ngModel)]="recordarme" />
+              Recordarme
+            </label>
+            <a routerLink="/olvide-contrasena" class="link-olvide">¿Olvidaste tu contraseña?</a>
+          </div>
 
           <button type="submit" class="btn btn-primary btn-block" [disabled]="cargando()">
             {{ cargando() ? 'Ingresando…' : 'Ingresar' }}
@@ -84,4 +87,4 @@
       </div>
     </div>
   </section>
-</div>
+</div>

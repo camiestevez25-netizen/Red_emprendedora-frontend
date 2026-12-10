@@ -2,7 +2,15 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { LoginRequest, LoginResponse, Rol, Sesion } from '../models/auth.model';
+import {
+  LoginRequest,
+  LoginResponse,
+  MensajeResponse,
+  OlvideContrasenaRequest,
+  RestablecerContrasenaRequest,
+  Rol,
+  Sesion
+} from '../models/auth.model';
 
 const CLAVE_SESION = 'sesion';
 
@@ -31,6 +39,17 @@ export class AuthService {
       .pipe(tap((respuesta) => this.guardarSesion(respuesta, recordarme)));
   }
 
+    // Pide el mail con el link para cambiar la contraseña.
+  // El backend responde lo mismo exista o no el mail.
+  olvideContrasena(datos: OlvideContrasenaRequest): Observable<MensajeResponse> {
+    return this.http.post<MensajeResponse>(`${this.url}/olvide-contrasena`, datos);
+  }
+
+  // Cambia la contraseña con el token que llegó en el link del mail
+  restablecerContrasena(datos: RestablecerContrasenaRequest): Observable<MensajeResponse> {
+    return this.http.post<MensajeResponse>(`${this.url}/restablecer-contrasena`, datos);
+  }
+  
   logout(): void {
     localStorage.removeItem(CLAVE_SESION);
     sessionStorage.removeItem(CLAVE_SESION);
