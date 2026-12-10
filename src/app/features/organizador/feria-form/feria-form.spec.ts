@@ -86,12 +86,14 @@ describe('FeriaForm', () => {
       fechaFin: '2099-11-2',
       precioEntrada: null,
       precioStand: 12000,
+      cupoPorRubro: 3,
       idLocalidad: 1,
     };
     form.guardar(formValido);
 
     expect(enviados.creada?.nombre).toBe('Feria nueva');
     expect(enviados.creada?.precioStand).toBe(12000);
+    expect(enviados.creada?.cupoPorRubro).toBe(3);
     expect(enviados.creada?.mapa.filas).toBe(4);
     expect(enviados.creada?.mapa.columnas).toBe(6);
     expect(enviados.creada?.mapa.celdas.length).toBe(6); // la fila de pasillo
@@ -127,6 +129,15 @@ describe('FeriaForm', () => {
     expect(enviados.cambios).toEqual({ precioStand: 20000 });
   });
 
+    it('al editar arranca con el cupo de la feria y manda el nuevo si se cambia', () => {
+    const { form, enviados } = crear({ id: '7' });
+    expect(form.datos.cupoPorRubro).toBe(3); // la feria de prueba no trae cupo: se usa el del backend
+    form.datos.cupoPorRubro = 5;
+    form.guardar(formValido);
+    expect(enviados.cambios).toEqual({ cupoPorRubro: 5 });
+  });
+
+
   it('no deja guardar un mapa sin stands', () => {
     const { form, enviados } = crear();
     form.datos = {
@@ -135,6 +146,7 @@ describe('FeriaForm', () => {
       fechaFin: '2099-11-2',
       precioEntrada: null,
       precioStand: 1000,
+      cupoPorRubro: 3,
       idLocalidad: 1,
     };
     form.cambiarMapa({ filas: 1, columnas: 1, celdas: [{ fila: 1, columna: 1, tipo: 'PASILLO' }] });

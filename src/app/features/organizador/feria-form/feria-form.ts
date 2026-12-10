@@ -23,7 +23,11 @@ interface DatosFeria {
   precioEntrada: number | null;
   precioStand: number | null;
   idLocalidad: number | null;
+  cupoPorRubro: number;
 }
+
+// Igual que el backend: si la organizadora no lo cambia, cada rubro puede obtener hasta 3 stands
+const CUPO_POR_DEFECTO = 3;
 
 @Component({
   selector: 'app-feria-form',
@@ -49,6 +53,7 @@ export class FeriaForm {
     fechaFin: '',
     precioEntrada: null,
     precioStand: null,
+    cupoPorRubro: CUPO_POR_DEFECTO,
     idLocalidad: null,
   };
 
@@ -119,6 +124,7 @@ export class FeriaForm {
       precioStand: this.datos.precioStand!,
       mapa: this.mapa()!,
       idLocalidad: this.datos.idLocalidad!,
+      cupoPorRubro: this.datos.cupoPorRubro!,
     };
 
     this.guardando.set(true);
@@ -151,6 +157,7 @@ export class FeriaForm {
           fechaFin: e.fechaFin,
           precioEntrada: e.precioEntrada,
           precioStand: e.precioStand ?? null,
+          cupoPorRubro: e.cupoPorRubro ?? CUPO_POR_DEFECTO,
           idLocalidad: e.idLocalidad,
         };
         this.evento.set(e);
@@ -199,6 +206,7 @@ export class FeriaForm {
       cambios.precioStand = cuerpo.precioStand;
     }
     if (!this.mapaBloqueado() && JSON.stringify(cuerpo.mapa) !== this.mapaOriginal) cambios.mapa = cuerpo.mapa;
+    if (cuerpo.cupoPorRubro !== (original.cupoPorRubro ?? CUPO_POR_DEFECTO)) cambios.cupoPorRubro = cuerpo.cupoPorRubro;
     if (cuerpo.idLocalidad !== original.idLocalidad) cambios.idLocalidad = cuerpo.idLocalidad;
     return cambios;
   }

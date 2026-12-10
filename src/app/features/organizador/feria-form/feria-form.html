@@ -81,29 +81,45 @@
         </div>
       </div>
 
-        <div class="form-group">
-          <label for="idLocalidad">Localidad *</label>
-          <select id="idLocalidad" name="idLocalidad" [(ngModel)]="datos.idLocalidad" #localidad="ngModel" required>
-            <option [ngValue]="null" disabled>Seleccioná una localidad.</option>
-            @for (l of localidades(); track l.idLocalidad) {
-              <option [ngValue]="l.idLocalidad">{{ l.nombreLocalidad }}, {{ l.provinciaLocalidad }}</option>
+                <div class="fila">
+          <div class="form-group">
+            <label for="idLocalidad">Localidad *</label>
+            <select id="idLocalidad" name="idLocalidad" [(ngModel)]="datos.idLocalidad" #localidad="ngModel" required>
+              <option [ngValue]="null" disabled>Seleccioná una localidad.</option>
+              @for (l of localidades(); track l.idLocalidad) {
+                <option [ngValue]="l.idLocalidad">{{ l.nombreLocalidad }}, {{ l.provinciaLocalidad }}</option>
+              }
+            </select>
+            @if ((localidad.touched || form.submitted) && localidad.errors?.['required']) {
+              <span class="form-error">Elegí una localidad.</span>
             }
-          </select>
-          @if ((localidad.touched || form.submitted) && localidad.errors?.['required']) {
-            <span class="form-error">Elegí una localidad.</span>
-          }
-          <app-error-campo [errores]="errores()" campo="idLocalidad" />
-        </div>
-      </fieldset>
+            <app-error-campo [errores]="errores()" campo="idLocalidad" />
+          </div>
 
-      <h2 class="subtitulo">Mapa de stands</h2>
-      @if (feriaSinMapa()) {
-        <p class="form-help"> 
-          Esta feria se reó antes del mapa. Si diseñás uno y guardás, sus stands se reemplazan por los del mapa.
-        </p>
-      }
-      <app-editor-mapa [inicial]="mapaGuardado()" [bloqueado]="mapaBloqueado()" (cambio)="cambiarMapa($event)" />
-      <app-error-campo [errores]="errores()" campo="mapa" />
+          <div class="form-group">
+            <label for="cupoPorRubro">Stands por rubro *</label>
+            <input id="cupoPorRubro" name="cupoPorRubro" type="number" min="1" max="100" step="1"
+                   [(ngModel)]="datos.cupoPorRubro" #cupo="ngModel" required />
+            <span class="form-help">Máximo de stands del mismo rubro. "Otro" no tiene límite.</span>
+            @if ((cupo.touched || form.submitted) && cupo.errors?.['required']) {
+              <span class="form-error">Indicá cuántos stands puede tener cada rubro.</span>
+            }
+            @if (cupo.value !== null && (cupo.value < 1 || cupo.value > 100)) {
+              <span class="form-error">Tiene que ser entre 1 y 100.</span>
+            }
+            <app-error-campo [errores]="errores()" campo="cupoPorRubro" />
+          </div>
+        </div>
+
+        <h2 class="subtitulo">Mapa de stands</h2>
+        @if (feriaSinMapa()) {
+          <p class="form-help">
+            Esta feria se creó antes del mapa. Si diseñás uno y guardás, sus stands se reemplazan por los del mapa.
+          </p>
+        }
+        <app-editor-mapa [inicial]="mapaGuardado()" [bloqueado]="mapaBloqueado()" (cambio)="cambiarMapa($event)" />
+        <app-error-campo [errores]="errores()" campo="mapa" />
+      </fieldset>
 
       <div class="card-body acciones">
         @if (esEdicion && !soloLectura()) {
