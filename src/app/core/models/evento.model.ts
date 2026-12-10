@@ -19,6 +19,7 @@ export interface Evento {
   filasMapa?: number | null;
   columnasMapa?: number | null;
   precioStand?: number | null;
+  cupoPorRubro?: number; // máximo de stands del mismo rubro (el backend usa 3 si no se cargó)
   idLocalidad: number;
   nombreLocalidad: string;
   idUsuario: number;
@@ -33,6 +34,7 @@ export interface EventoRequest {
   precioEntrada: number | null; // >= 0
   precioStand: number; // >= 0, lo que toman todos los stands
   mapa: MapaRequest; // los m2 los calcula el backend con el mapa
+  cupoPorRubro: number; // 1 a 100. El rubro "Otro" no tiene límite
   idLocalidad: number;
 }
 

@@ -7,9 +7,9 @@ import { Evento } from '../../../core/models/evento.model';
 import { LocalidadService } from '../../../core/services/localidad.service';
 import { EventoFiltro } from '../../../core/models/evento.model';
 
-function feria(id: number, nombre: string, fechaInicio: string): Evento {
+function feria(id: number, nombre: string, fechaInicio: string, estado: Evento['estado'] = 'Activo'): Evento {
   return {
-    id, nombre, fechaInicio, fechaFin: fechaInicio, estado: 'Activo',
+    id, nombre, fechaInicio, fechaFin: fechaInicio, estado,
     precioEntrada: 0, entradaGratuita: true, precioEntradaTexto: 'Entrada gratuita',
     metrosCuadrados: 100, idLocalidad: 1, nombreLocalidad: 'Tandil',
     idUsuario: 1, nombreOrganizador: 'Org',
@@ -58,12 +58,25 @@ describe('Explorar', () => {
 
   it('muestra 9 ferias por página', () => {
     const c = TestBed.createComponent(Explorar).componentInstance;
-    c.eventos.set(Array.from({ length: 10 }, (_, i) => feria(i + 1, `Feria ${i + 1}`, `2026-5-${i + 1}`)));
+    c.eventos.set(Array.from({ length: 10 }, (_, i) => feria(i + 1, `Feria ${i + 1}`, `2099-5-${i + 1}`)));
     
     expect(c.totalPaginas()).toBe(2);
     expect(c.visibles().length).toBe(9);
     
     c.pagina.set(1);
     expect(c.visibles().map((e) => e.id)).toEqual([10]);
+  });
+
+  it('ordena: primero las próximas, después las que terminaron y al final las canceladas', () => {
+    const c = TestBed.createComponent(Explorar).componentInstance;
+    c.eventos.set([
+      feria(1, 'Cancelada', '2099-3-1', 'Cancelado'),
+      feria(2, 'Terminó hace mucho', '2020-1-10'), // el backend viejo la manda Activo: cuenta por fecha
+      feria(3, 'Próxima lejana', '2099-9-20'),
+      feria(4, 'Terminó hace poco', '2025-11-30', 'Finalizado'),
+      feria(5, 'Próxima cercana', '2099-1-5'),
+    ]);
+    
+    expect(c.filtradas().map((e) => e.id)).toEqual([5, 3, 4 , 2 ,1]);
   });
 });

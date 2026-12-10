@@ -5,7 +5,7 @@ import { EventoService } from '../../../core/services/evento.service';
 import { EstadoEvento, Evento, EventoFiltro } from '../../../core/models/evento.model';
 import { leerError } from '../../../core/utils/api-error.util';
 import { TarjetaFeria } from '../../../shared/components/tarjeta-feria/tarjeta-feria';
-import { claveFecha } from '../../../shared/utils/fechas';
+import { claveFecha, claveHoy } from '../../../shared/utils/fechas';
 import { LocalidadService } from '../../../core/services/localidad.service';
 import { Localidad } from '../../../core/models/localidad.model';
 import { Paginador } from '../../../shared/components/paginador/paginador';
@@ -30,13 +30,21 @@ export class Explorar {
   readonly cargando = signal(true);
   readonly mensajeError = signal('');
 
-  // Búsqueda por nombre (en el front) y orden por fecha de inicio
+  // Búsqueda por nombre (en el front) y orden: primero las proximas (la más cercana arriba),
+  // después las que ya terminaron (la más reciente arriba) y al final las canceladas
   readonly filtradas = computed(() => {
     const texto = normalizar(this.busqueda());
+    const hoy = claveHoy();
     return this.eventos()
-      .filter((e) => !texto || normalizar(e.nombre).includes(texto))
-      .sort((a, b) => claveFecha(a.fechaInicio) - claveFecha(b.fechaInicio));  
+    .filter((e) => !texto || normalizar(e.nombre).includes(texto))
+    .sort((a, b) => {
+      const grupoA = grupoDeOrden(a, hoy);
+      const porGrupo = grupoA - grupoDeOrden(b, hoy);
+      if (porGrupo !== 0) return porGrupo;
+      const porFecha = claveFecha(a.fechaInicio) - claveFecha(b.fechaInicio);
+      return grupoA === 0 ? porFecha : -porFecha;
     });
+  });
 
   // Paginacion en el front (devuelve la lista completa)
   readonly tamanio = 9;
@@ -112,6 +120,14 @@ export class Explorar {
       },
     });
   }
+}
+
+// 0 = próxima o en curso, 1 = ya terminó, 2 = cancelada.
+//Además del estado se mira la fecha de fin, por si el backend todavia no manda "Finalizado".
+function grupoDeOrden(evento: Evento, hoy: number): number {
+  if (evento.estado === 'Cancelado') return 2;
+  if (evento.estado === 'Finalizado' || claveFecha(evento.fechaFin) < hoy) return 1;
+  return 0;
 }
 
 // "Feria de Tandíl " -> "feria de tandil" (sin tildes ni mayúsculas)
