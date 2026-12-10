@@ -26,6 +26,12 @@ export class Perfil implements OnInit {
 
   readonly tiposEmprendimiento = TIPOS_EMPRENDIMIENTOS;
 
+  // true si tiene guardado un tipo de emprendimiento que ya no está en la lista
+  rubroViejo(): boolean {
+    const tipo = this.datos.tipoEmprendimiento;
+    return !!tipo && !this.tiposEmprendimiento.includes(tipo);
+  }
+
   datos = {
     nombre: '',
     email: '',

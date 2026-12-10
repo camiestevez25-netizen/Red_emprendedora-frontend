@@ -49,8 +49,7 @@
 
       <form
         #form="ngForm"
-        (ngSubmit)="form.valid && rolesElegidos().length > 0 && guardar()"
-        novalidate
+        (ngSubmit)="form.valid && rolesElegidos().length > 0 && !(esEmprendedor() && rubroViejo()) && guardar()"        novalidate
       >
         <!-- Datos personales -->
         <div class="card perfil-seccion" id="datos-personales">
@@ -149,8 +148,7 @@
                   <option [ngValue]="null" disabled>Elegí tu localidad</option>
                   @for (loc of localidades(); track loc.idLocalidad) {
                     <option [ngValue]="loc.idLocalidad">
-                      {{ loc.nombreLocalidad }}, {{ loc.provinciaLocalidad }}
-                    </option>
+                      {{ loc.nombreLocalidad }}, {{ loc.provinciaLocalidad }}                    </option>
                   }
                 </select>
                 @if ((localidad.touched || form.submitted) && localidad.errors?.['required']) {
@@ -235,21 +233,26 @@
                     id="tipoEmprendimiento"
                     name="tipoEmprendimiento"
                     [(ngModel)]="datos.tipoEmprendimiento"
+                    #campoTipo="ngModel"
+                    required 
                   >
                     <option value="">Elegí una opción</option>
                     @for (tipo of tiposEmprendimiento; track tipo) {
                       <option [value]="tipo">{{ tipo }}</option>
                     }
-                    <!-- Si tenía guardado un tipo que no está en la lista, igual se muestra -->
-                    @if (
-                      datos.tipoEmprendimiento &&
-                      !tiposEmprendimiento.includes(datos.tipoEmprendimiento)
-                    ) {
+                    <!-- Si tenía guardado un tipo que no está en la lista, igual se muestra
+                         para que vea cuál era (el backend ya no lo acepta: tiene que elegir otro) -->
+                    @if (rubroViejo()) {
                       <option [value]="datos.tipoEmprendimiento">
-                        {{ datos.tipoEmprendimiento }}
+                        {{ datos.tipoEmprendimiento }} (ya no está disponible)
                       </option>
                     }
                   </select>
+                  @if ((campoTipo.touched || form.submitted) && campoTipo.errors?.['required']) {
+                    <span class="form-error">Elegí el tipo de emprendimiento</span>
+                  } @else if (rubroViejo()) {
+                    <span class="form-error">Ese tipo ya no está en la lista: elegí una de las opciones</span>
+                  }
                   <app-error-campo [errores]="errores()" campo="tipoEmprendimiento" />
                 </div>
               </div>

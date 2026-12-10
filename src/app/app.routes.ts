@@ -12,6 +12,8 @@ import { SinPermisos } from './features/errores/sin-permisos/sin-permisos';
 import { Login } from './features/auth/login/login';
 import { Registro } from './features/auth/registro/registro';
 import { Perfil } from './features/perfil/perfil';
+import { OlvideContrasena } from './features/auth/olvide-contrasena/olvide-contrasena';
+import { RestablecerContrasena } from './features/auth/restablecer-contrasena/restablecer-contrasena';
 // Agus
 import { Explorar } from './features/ferias/explorar/explorar';
 import { Panel } from './features/organizador/panel/panel';
@@ -28,6 +30,9 @@ export const routes: Routes = [
   { path: '', component: Inicio, title: 'Red Emprendedora' },
   { path: 'login', component: Login, title: 'Iniciar sesión · Red Emprendedora' },
   { path: 'registro', component: Registro, title: 'Crear cuenta · Red Emprendedora' },
+  // Recuperar contraseña: el link del mail lleva a /restablecer-contrasena?token=...
+  { path: 'olvide-contrasena', component: OlvideContrasena, title: 'Recuperar contraseña · Red Emprendedora' },
+  { path: 'restablecer-contrasena', component: RestablecerContrasena, title: 'Contraseña nueva · Red Emprendedora' },
   { path: 'ferias', component: Explorar, title: 'Explorá ferias · Red Emprendedora' },
   // Detalle y reserva: reservar sin sesión lleva a /login?volver=...
   { path: 'ferias/:id', component: Detalle, title: 'Feria · Red Emprendedora' },

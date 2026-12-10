@@ -7,7 +7,7 @@
     (ngModelChange)="cambiarLocalidad($event)">
     <option [ngValue]="null">Todas las localidades</option>>
     @for (l of localidades(); track l.idLocalidad) {
-      <option [ngValue]="l.idLocalidad">{{ l.nombreLocalidad }}, {{ l.provinciaLocalidad}}</option>
+      <option [ngValue]="l.idLocalidad">{{ l.nombreLocalidad }}, {{ l.partido ?? l.provinciaLocalidad }}</option>
     }
     </select>
 

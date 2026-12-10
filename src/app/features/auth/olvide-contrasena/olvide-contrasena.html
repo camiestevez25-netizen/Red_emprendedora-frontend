@@ -1,0 +1,71 @@
+<div class="login-fondo">
+  <!-- Misma decoración que el Login: toldo arriba y bloques en la esquina -->
+  <div class="guarda-toldo login-toldo" aria-hidden="true"></div>
+  <div class="login-bloques" aria-hidden="true">
+    <span class="bloque bloque-crema"></span>
+    <span class="bloque bloque-oliva"></span>
+    <span class="bloque bloque-tinta"></span>
+  </div>
+
+  <section class="container page login">
+    <div class="card login-card">
+      <div class="card-body">
+        <a routerLink="/" class="acceso-marca" aria-label="Red Emprendedora - Volver al inicio">
+          <span class="icon" aria-hidden="true">storefront</span>
+          <span>Red Emprendedora</span>
+        </a>
+
+        @if (!enviado()) {
+          <h1>Recuperá tu contraseña</h1>
+          <p class="text-muted">Escribí el mail con el que te registraste y te mandamos un link para elegir una contraseña nueva.</p>
+
+          @if (mensajeError()) {
+            <div class="alert alert-error" role="alert">{{ mensajeError() }}</div>
+          }
+
+          <form #form="ngForm" (ngSubmit)="form.valid && enviar()" novalidate>
+            <div class="form-group">
+              <label for="email">Email</label>
+              <input
+                id="email"
+                type="email"
+                name="email"
+                autocomplete="email"
+                placeholder="tu@email.com"
+                [(ngModel)]="email"
+                #campoEmail="ngModel"
+                required
+                email
+              />
+              @if ((campoEmail.touched || form.submitted) && campoEmail.errors?.['required']) {
+                <span class="form-error">Ingresá tu email</span>
+              } @else if ((campoEmail.touched || form.submitted) && campoEmail.errors?.['email']) {
+                <span class="form-error">El email no tiene un formato válido</span>
+              }
+              <app-error-campo [errores]="errores()" campo="email" />
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-block" [disabled]="cargando()">
+              {{ cargando() ? 'Enviando…' : 'Enviar link' }}
+            </button>
+          </form>
+        } @else {
+          <h1>Revisá tu mail</h1>
+          <div class="alert alert-success" role="status">
+            Si <strong>{{ email }}</strong> está registrado, te mandamos un link para cambiar la contraseña.
+          </div>
+          <p class="text-muted">
+            El link vence en 60 minutos y sirve una sola vez. Si no lo ves, fijate en la carpeta de spam.
+          </p>
+          <button type="button" class="btn btn-secondary btn-block" (click)="volverAEnviar()">
+            No me llegó, mandar de nuevo
+          </button>
+        }
+
+        <p class="login-pie text-muted">
+          ¿Te acordaste? <a routerLink="/login">Iniciá sesión</a>
+        </p>
+      </div>
+    </div>
+  </section>
+</div>

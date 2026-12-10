@@ -153,8 +153,7 @@
                 <option [ngValue]="null" disabled>Elegí tu localidad</option>
                 @for (loc of localidades(); track loc.idLocalidad) {
                   <option [ngValue]="loc.idLocalidad">
-                    {{ loc.nombreLocalidad }}, {{ loc.provinciaLocalidad }}
-                  </option>
+                    {{ loc.nombreLocalidad }}, {{ loc.partido ?? loc.provinciaLocalidad }}                  </option>
                 }
               </select>
               @if ((localidad.touched || form.submitted) && localidad.errors?.['required']) {
@@ -186,12 +185,17 @@
                   id="tipoEmprendimiento"
                   name="tipoEmprendimiento"
                   [(ngModel)]="datos.tipoEmprendimiento"
+                  #campoTipo="ngModel"
+                  required
                 >
                   <option value="">Elegí una opción</option>
                   @for (tipo of tiposEmprendimiento; track tipo) {
                     <option [value]="tipo">{{ tipo }}</option>
                   }
                 </select>
+                @if ((campoTipo.touched || form.submitted) && campoTipo.errors?.['required']) {
+                  <span class="form-error">Elegí el tipo de emprendimiento</span>
+                }
                 <app-error-campo [errores]="errores()" campo="tipoEmprendimiento" />
               </div>
             </div>

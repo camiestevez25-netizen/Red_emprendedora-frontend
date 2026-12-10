@@ -81,20 +81,20 @@
         </div>
       </div>
 
-                <div class="fila">
-          <div class="form-group">
-            <label for="idLocalidad">Localidad *</label>
-            <select id="idLocalidad" name="idLocalidad" [(ngModel)]="datos.idLocalidad" #localidad="ngModel" required>
-              <option [ngValue]="null" disabled>Seleccioná una localidad.</option>
-              @for (l of localidades(); track l.idLocalidad) {
-                <option [ngValue]="l.idLocalidad">{{ l.nombreLocalidad }}, {{ l.provinciaLocalidad }}</option>
-              }
-            </select>
-            @if ((localidad.touched || form.submitted) && localidad.errors?.['required']) {
-              <span class="form-error">Elegí una localidad.</span>
+      <div class="fila">
+        <div class="form-group">
+          <label for="idLocalidad">Localidad *</label>
+          <select id="idLocalidad" name="idLocalidad" [(ngModel)]="datos.idLocalidad" #localidad="ngModel" required>
+            <option [ngValue]="null" disabled>Seleccioná una localidad.</option>
+            @for (l of localidades(); track l.idLocalidad) {
+              <option [ngValue]="l.idLocalidad">{{ l.nombreLocalidad }}, {{ l.partido ?? l.provinciaLocalidad }}</option>
             }
+          </select>
+          @if ((localidad.touched || form.submitted) && localidad.errors?.['required']) {
+            <span class="form-error">Elegí una localidad</span>
+          }
             <app-error-campo [errores]="errores()" campo="idLocalidad" />
-          </div>
+      </div>
 
           <div class="form-group">
             <label for="cupoPorRubro">Stands por rubro *</label>

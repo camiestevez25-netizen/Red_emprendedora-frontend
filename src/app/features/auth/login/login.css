@@ -100,6 +100,23 @@
   color: var(--color-text);
 }
 
+.login-opciones {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-5);
+}
+
+.login-opciones .recordarme {
+  margin-bottom: 0;
+}
+
+.link-olvide {
+  font-size: 14px;
+}
+
 .recordarme {
   display: flex;
   align-items: center;
@@ -173,7 +190,8 @@
     margin-bottom: var(--space-2);
   }
 
-  .recordarme {
+  .recordarme,
+  .login-opciones {
     margin-bottom: var(--space-3);
   }
 
