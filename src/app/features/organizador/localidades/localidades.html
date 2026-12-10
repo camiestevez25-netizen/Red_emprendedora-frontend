@@ -33,7 +33,7 @@
               placeholder="Ej. Tandil"
               maxlength="50"
               required
-              [pattern]="soloLetras"
+              [pattern]="nombreValido"
               [(ngModel)]="datos.nombreLocalidad"
               #nombre="ngModel"
             />
@@ -41,9 +41,31 @@
               <span class="form-error">Ingresá el nombre de la localidad.</span>
             }
             @if ((nombre.touched || form.submitted) && nombre.errors?.['pattern']) {
-              <span class="form-error">Solo puede contener letras.</span>
+              <span class="form-error">Usá letras, números, espacios o . ' - ( ) °</span>
             }
             <app-error-campo [errores]="errores()" campo="nombreLocalidad" />
+          </div>
+
+          <div class="form-group">
+            <label for="partido">Partido *</label>
+            <input
+              id="partido"
+              name="partido"
+              type="text"
+              placeholder="Ej. Tandil"
+              maxlength="50"
+              required
+              [pattern]="nombreValido"
+              [(ngModel)]="datos.partido"
+              #partido="ngModel"
+            />
+            @if ((partido.touched || form.submitted) && partido.errors?.['required']) {
+              <span class="form-error">Ingresá el partido.</span>
+            }
+            @if ((partido.touched || form.submitted) && partido.errors?.['pattern']) {
+              <span class="form-error">Usá letras, números, espacios o . ' - ( ) °</span>
+            }
+            <app-error-campo [errores]="errores()" campo="partido" />
           </div>
 
           <div class="form-group">
@@ -55,7 +77,7 @@
               placeholder="Ej. Buenos Aires"
               maxlength="50"
               required
-              [pattern]="soloLetras"
+              [pattern]="nombreValido"
               [(ngModel)]="datos.provinciaLocalidad"
               #provincia="ngModel"
             />
@@ -63,7 +85,7 @@
               <span class="form-error">Ingresá la provincia.</span>
             }
             @if ((provincia.touched || form.submitted) && provincia.errors?.['pattern']) {
-              <span class="form-error">Solo puede contener letras.</span>
+              <span class="form-error">Usá letras, números, espacios o . ' - ( ) °</span>
             }
             <app-error-campo [errores]="errores()" campo="provinciaLocalidad" />
           </div>
@@ -89,33 +111,53 @@
   } @else if (localidades().length === 0) {
     <p class="text-muted">Todavía no hay localidades cargadas.</p>
   } @else {
-    <div class="card table-wrapper">
-      <table class="table">
-        <thead>
-          <tr>
-            <th>Localidad</th>
-            <th>Provincia</th>
-            <th aria-label="Acciones"></th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (l of localidades(); track l.idLocalidad) {
-            <tr>
-              <td>{{ l.nombreLocalidad }}</td>
-              <td>{{ l.provinciaLocalidad }}</td>
-              <td class="acciones">
-                <button type="button" class="btn-icono" [attr.aria-label]="'Editar ' + l.nombreLocalidad" (click)="editar(l)">
-                  <span class="icon">edit</span>
-                </button>
-                <button type="button" class="btn-icono peligro" [attr.aria-label]="'Eliminar ' + l.nombreLocalidad" (click)="pedirEliminar(l)">
-                  <span class="icon">delete</span>
-                </button>
-              </td>
-            </tr>
-          }
-        </tbody>
-      </table>
+    <div class="form-group buscador">
+      <label for="buscar">Buscar</label>
+      <input
+        id="buscar"
+        type="text"
+        placeholder="Localidad o partido"
+        [value]="busqueda()"
+        (input)="buscar($any($event.target).value)"
+      />
+      <span class="text-muted">{{ filtradas().length }} localidades</span>
     </div>
+
+    @if (filtradas().length === 0) {
+      <p class="text-muted">No hay localidades que coincidan con "{{ busqueda() }}".</p>
+    } @else {
+      <div class="card table-wrapper">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Localidad</th>
+              <th>Partido</th>
+              <th>Provincia</th>
+              <th aria-label="Acciones"></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (l of visibles(); track l.idLocalidad) {
+              <tr>
+                <td>{{ l.nombreLocalidad }}</td>
+                <td>{{ l.partido ?? '—' }}</td>
+                <td>{{ l.provinciaLocalidad }}</td>
+                <td class="acciones">
+                  <button type="button" class="btn-icono" [attr.aria-label]="'Editar ' + l.nombreLocalidad" (click)="editar(l)">
+                    <span class="icon">edit</span>
+                  </button>
+                  <button type="button" class="btn-icono peligro" [attr.aria-label]="'Eliminar ' + l.nombreLocalidad" (click)="pedirEliminar(l)">
+                    <span class="icon">delete</span>
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <app-paginador [pagina]="pagina()" [totalPaginas]="totalPaginas()" (cambioPagina)="irAPagina($event)" />
+    }
   }
 </section>
 

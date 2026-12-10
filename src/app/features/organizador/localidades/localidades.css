@@ -43,3 +43,9 @@
 .btn-icono.peligro:hover {
   background-color: var(--estado-cancelado-bg);
 }
+
+/* Buscador arriba de la tabla */
+.buscador {
+  max-width: 360px;
+  margin-bottom: var(--space-4);
+}

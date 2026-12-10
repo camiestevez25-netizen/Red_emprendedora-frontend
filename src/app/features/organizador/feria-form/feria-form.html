@@ -86,7 +86,7 @@
           <select id="idLocalidad" name="idLocalidad" [(ngModel)]="datos.idLocalidad" #localidad="ngModel" required>
             <option [ngValue]="null" disabled>Seleccioná una localidad.</option>
             @for (l of localidades(); track l.idLocalidad) {
-              <option [ngValue]="l.idLocalidad">{{ l.nombreLocalidad }}, {{ l.provinciaLocalidad }}</option>
+              <option [ngValue]="l.idLocalidad">{{ l.nombreLocalidad }}, {{ l.partido ?? l.provinciaLocalidad }}</option>
             }
           </select>
           @if ((localidad.touched || form.submitted) && localidad.errors?.['required']) {
