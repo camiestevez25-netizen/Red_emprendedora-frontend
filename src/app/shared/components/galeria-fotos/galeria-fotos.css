@@ -1,5 +1,6 @@
 .galeria {
   margin-top: var(--space-6);
+  margin-bottom: var(--space-5);
 }
 
 .galeria-encabezado {
