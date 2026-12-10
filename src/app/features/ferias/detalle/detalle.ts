@@ -162,12 +162,12 @@ export class Detalle {
       next: (evento) => this.evento.set(evento),
     });
   }
-    // GET /api/usuarios/{id}: solo con sesión. Si falla (403, etc.) simplemente no hay botón
+  // GET /api/usuarios/{id}/contacto: solo con sesión. Si falla (404, etc.) simplemente no hay botón
   private cargarContacto(idOrganizador: number): void {
     this.telefonoOrganizador.set(null);
     if (!this.auth.estaLogueado()) return;
 
-    this.usuarioService.obtener(idOrganizador).subscribe({
+    this.usuarioService.obtenerContacto(idOrganizador).subscribe({
       next: (organizador) => this.telefonoOrganizador.set(organizador.telefono),
       error: () => this.telefonoOrganizador.set(null),
     });

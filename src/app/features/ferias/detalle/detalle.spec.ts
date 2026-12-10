@@ -66,7 +66,7 @@ describe('Detalle', () => {
   let estadoFeria: Evento['estado'];
   let listar: ReturnType<typeof vi.fn>;
   let reservar: ReturnType<typeof vi.fn>;
-  let obtenerUsuario: ReturnType<typeof vi.fn>;
+  let obtenerContacto: ReturnType<typeof vi.fn>;
 
   function crear() {
     const fixture = TestBed.createComponent(Detalle);
@@ -79,7 +79,7 @@ describe('Detalle', () => {
     estadoFeria = 'Activo';
     listar = vi.fn(() => of(pagina([stand(1, 1, true), stand(2, 2, false, 9), stand(3, 3, true)])));
     reservar = vi.fn((id: number, idUsuario: number) => of({ ...stand(id, id, false, idUsuario) }));
-    obtenerUsuario = vi.fn(() => of({ idUsuario: 5, telefono: '249 412-3456' }));
+    obtenerContacto = vi.fn(() => of({ idUsuario: 5, nombre: 'Ana', telefono: '249 412-3456' }));
 
     TestBed.configureTestingModule({
       imports: [Detalle],
@@ -98,7 +98,7 @@ describe('Detalle', () => {
         },
         { provide: EventoService, useValue: { obtener: () => of(feria(estadoFeria)) } },
         { provide: StandService, useValue: { listar, reservar } },
-        { provide: UsuarioService, useValue: { obtener: obtenerUsuario } },
+        { provide: UsuarioService, useValue: { obtenerContacto } },
       ],
     });
   });
@@ -202,7 +202,7 @@ describe('Detalle', () => {
   it('con sesión pide el teléfono del organizador y muestra el botón de WhatsApp', () => {
     const el = crear().nativeElement as HTMLElement;
 
-    expect(obtenerUsuario).toHaveBeenCalledWith(5);
+    expect(obtenerContacto).toHaveBeenCalledWith(5);
     expect(el.querySelector('a[href^="https://wa.me/5492494123456"]')).not.toBeNull();
     expect(el.textContent).toContain('Contactar por WhatsApp');
   });
@@ -211,13 +211,13 @@ describe('Detalle', () => {
     logueada.set(false);
     const el = crear().nativeElement as HTMLElement;
 
-    expect(obtenerUsuario).not.toHaveBeenCalled();
+    expect(obtenerContacto).not.toHaveBeenCalled();
     expect(el.textContent).toContain('Iniciá sesión para contactar');
     expect(el.querySelector('a[href^="https://wa.me/"]')).toBeNull();
   });
 
   it('si no se puede traer el teléfono, no hay botón pero la feria se muestra igual', () => {
-    obtenerUsuario.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 403 })));
+    obtenerContacto.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 403 })));
     const fixture = crear();
     const el = fixture.nativeElement as HTMLElement;
 
