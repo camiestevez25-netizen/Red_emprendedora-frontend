@@ -1,0 +1,105 @@
+<div class="login-fondo">
+  <!-- Misma decoración que el Login: toldo arriba y bloques en la esquina -->
+  <div class="guarda-toldo login-toldo" aria-hidden="true"></div>
+  <div class="login-bloques" aria-hidden="true">
+    <span class="bloque bloque-crema"></span>
+    <span class="bloque bloque-oliva"></span>
+    <span class="bloque bloque-tinta"></span>
+  </div>
+
+  <section class="container page login">
+    <div class="card login-card">
+      <div class="card-body">
+        <a routerLink="/" class="acceso-marca" aria-label="Red Emprendedora - Volver al inicio">
+          <span class="icon" aria-hidden="true">storefront</span>
+          <span>Red Emprendedora</span>
+        </a>
+
+        @if (!token) {
+          <h1>Link no válido</h1>
+          <div class="alert alert-error" role="alert">
+            El link para cambiar la contraseña está incompleto. Abrilo de nuevo desde el mail o pedí uno nuevo.
+          </div>
+          <a routerLink="/olvide-contrasena" class="btn btn-primary btn-block">Pedir un link nuevo</a>
+        } @else if (listo()) {
+          <h1>¡Listo!</h1>
+          <div class="alert alert-success" role="status">
+            Tu contraseña se cambió. Ya podés iniciar sesión con la nueva.
+          </div>
+          <a routerLink="/login" class="btn btn-primary btn-block">Iniciar sesión</a>
+        } @else {
+          <h1>Elegí tu contraseña nueva</h1>
+          <p class="text-muted">Tiene que tener entre 6 y 50 caracteres.</p>
+
+          @if (mensajeError()) {
+            <div class="alert alert-error" role="alert">
+              {{ mensajeError() }}
+              @if (mensajeError().includes('venció')) {
+                <a routerLink="/olvide-contrasena">Pedir un link nuevo</a>
+              }
+            </div>
+          }
+
+          <form #form="ngForm" (ngSubmit)="form.valid && coinciden() && guardar()" novalidate>
+            <div class="form-group">
+              <label for="contrasenaNueva">Contraseña nueva</label>
+              <div class="campo-contrasena">
+                <input
+                  id="contrasenaNueva"
+                  [type]="verContrasena() ? 'text' : 'password'"
+                  name="contrasenaNueva"
+                  autocomplete="new-password"
+                  [(ngModel)]="contrasenaNueva"
+                  #nueva="ngModel"
+                  required
+                  minlength="6"
+                  maxlength="50"
+                />
+                <button
+                  type="button"
+                  class="ver-contrasena"
+                  (click)="verContrasena.set(!verContrasena())"
+                  [attr.aria-label]="verContrasena() ? 'Ocultar contraseña' : 'Mostrar contraseña'"
+                >
+                  <span class="icon">{{ verContrasena() ? 'visibility_off' : 'visibility' }}</span>
+                </button>
+              </div>
+              @if ((nueva.touched || form.submitted) && nueva.errors?.['required']) {
+                <span class="form-error">Ingresá la contraseña nueva</span>
+              } @else if ((nueva.touched || form.submitted) && nueva.errors?.['minlength']) {
+                <span class="form-error">Tiene que tener al menos 6 caracteres</span>
+              }
+              <app-error-campo [errores]="errores()" campo="contrasenaNueva" />
+            </div>
+
+            <div class="form-group">
+              <label for="repetirContrasena">Repetí la contraseña</label>
+              <input
+                id="repetirContrasena"
+                [type]="verContrasena() ? 'text' : 'password'"
+                name="repetirContrasena"
+                autocomplete="new-password"
+                [(ngModel)]="repetirContrasena"
+                #repetir="ngModel"
+                required
+              />
+              @if ((repetir.touched || form.submitted) && repetir.errors?.['required']) {
+                <span class="form-error">Repetí la contraseña</span>
+              } @else if ((repetir.touched || form.submitted) && !coinciden()) {
+                <span class="form-error">Las contraseñas no coinciden</span>
+              }
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-block" [disabled]="cargando()">
+              {{ cargando() ? 'Guardando…' : 'Guardar contraseña' }}
+            </button>
+          </form>
+        }
+
+        <p class="login-pie text-muted">
+          <a routerLink="/login">Volver a iniciar sesión</a>
+        </p>
+      </div>
+    </div>
+  </section>
+</div>

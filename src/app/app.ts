@@ -6,7 +6,7 @@ import { Navbar } from './shared/components/navbar/navbar';
 import { Footer } from './shared/components/footer/footer';
 
 // Pantallas de acceso: no muestran el navbar (como en el diseño)
-const RUTAS_SIN_NAVBAR = ['/login', '/registro'];
+const RUTAS_SIN_NAVBAR = ['/login', '/registro', '/olvide-contrasena', '/restablecer-contrasena'];
 
 @Component({
   imports: [RouterOutlet, Navbar, Footer],
