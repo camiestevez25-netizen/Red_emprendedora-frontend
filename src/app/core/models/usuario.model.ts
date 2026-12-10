@@ -27,3 +27,11 @@ export interface UsuarioResponse {
   idLocalidad: number;
   nombreLocalidad: string;
 }
+
+// GET /api/usuarios/{id}/contacto (con sesión): lo único que se ve de una organizadora,
+// para el botón de WhatsApp del detalle de feria
+export interface ContactoOrganizador {
+  idUsuario: number;
+  nombre: string;
+  telefono: string;
+}
