@@ -6,19 +6,22 @@ import { Localidad } from '../../../core/models/localidad.model';
 import { leerError } from '../../../core/utils/api-error.util';
 import { ModalConfirmacion } from '../../../shared/components/modal-confirmacion/modal-confirmacion';
 import { ErrorCampo } from '../../../shared/components/error-campo/error-campo';
+import { Paginador } from '../../../shared/components/paginador/paginador';
 
 // Pantalla 13: Gestión de localidades (solo ORGANIZADOR, lo controla rolGuard en la ruta)
 @Component({
   selector: 'app-localidades',
-  imports: [FormsModule, ModalConfirmacion, ErrorCampo],
+  imports: [FormsModule, ModalConfirmacion, ErrorCampo, Paginador],
   templateUrl: './localidades.html',
   styleUrl: './localidades.css',
 })
 export class Localidades implements OnInit {
   private readonly localidadService = inject(LocalidadService);
 
-  // Mismo patrón que el backend (LocalidadDTO): solo letras y espacios
-  readonly soloLetras = '^[A-Za-zÁÉÍÓÚÑáéíóúñ\\s]+$';
+  // Mismo patrón que el backend (LocalidadDTO.NOMBRE_VALIDO): letras, números, espacios y . ' - ( ) °
+  // Así pasan nombres oficiales como "25 de Mayo", "José C. Paz" u "O'Higgins". Tiene que tener al menos una letra.
+  readonly nombreValido = "^(?=.*[A-Za-zÁÉÍÓÚÜÑáéíóúüñ])[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9\\s.'’()°\\-]+$";
+  readonly porPagina = 20;
 
   // Lista
   readonly localidades = signal<Localidad[]>([]);
@@ -26,10 +29,28 @@ export class Localidades implements OnInit {
   readonly mensajeError = signal('');
   readonly mensajeOk = signal('');
 
+  // Búsqueda y paginado (son más de 850)
+  readonly busqueda = signal('');
+  readonly pagina = signal(0);
+
+  // Filtra por localidad o partido, sin importar tildes ni mayúsculas
+  readonly filtradas = computed(() => {
+    const texto = this.normalizar(this.busqueda());
+    if (!texto) return this.localidades();
+    return this.localidades().filter(
+      (l) => this.normalizar(l.nombreLocalidad).includes(texto) || this.normalizar(l.partido ?? '').includes(texto),
+    );
+  });
+  readonly totalPaginas = computed(() => Math.ceil(this.filtradas().length / this.porPagina));
+  readonly visibles = computed(() => {
+    const desde = this.pagina() * this.porPagina;
+    return this.filtradas().slice(desde, desde + this.porPagina);
+  });
+
   // Formulario de alta / edición
   readonly formAbierto = signal(false);
   readonly editando = signal<Localidad | null>(null);
-  datos: Localidad = { nombreLocalidad: '', provinciaLocalidad: '' };
+  datos: Localidad = { nombreLocalidad: '', provinciaLocalidad: 'Buenos Aires', partido: '' };
   readonly guardando = signal(false);
   readonly errorForm = signal('');
   readonly errores = signal<Record<string, string>>({});
@@ -40,14 +61,23 @@ export class Localidades implements OnInit {
   readonly errorEliminar = signal<string | null>(null);
   readonly mensajeEliminar = computed(() => {
     const l = this.aEliminar();
-    return l ? `Se va a eliminar ${l.nombreLocalidad}, ${l.provinciaLocalidad}. Esta acción no se puede deshacer.` : '';
+    return l ? `Se va a eliminar ${l.nombreLocalidad} (${l.partido ?? l.provinciaLocalidad}). Esta acción no se puede deshacer.` : '';
   });
 
   ngOnInit(): void {
     this.cargar();
   }
 
-  // GET /api/localidades, ordenadas por provincia y después por nombre
+  buscar(texto: string): void {
+    this.busqueda.set(texto);
+    this.pagina.set(0);
+  }
+
+  irAPagina(n: number): void {
+    this.pagina.set(n);
+  }
+
+  // GET /api/localidades, ordenadas por nombre y después por partido
   cargar(): void {
     this.cargando.set(true);
     this.mensajeError.set('');
@@ -65,13 +95,17 @@ export class Localidades implements OnInit {
 
   nueva(): void {
     this.editando.set(null);
-    this.datos = { nombreLocalidad: '', provinciaLocalidad: '' };
+    this.datos = { nombreLocalidad: '', provinciaLocalidad: 'Buenos Aires', partido: '' };
     this.abrirFormulario();
   }
 
   editar(localidad: Localidad): void {
     this.editando.set(localidad);
-    this.datos = { nombreLocalidad: localidad.nombreLocalidad, provinciaLocalidad: localidad.provinciaLocalidad };
+    this.datos = {
+      nombreLocalidad: localidad.nombreLocalidad,
+      provinciaLocalidad: localidad.provinciaLocalidad,
+      partido: localidad.partido ?? '',
+    };
     this.abrirFormulario();
   }
 
@@ -84,10 +118,10 @@ export class Localidades implements OnInit {
   guardar(form: NgForm): void {
     if (form.invalid) return; // los mensajes aparecen porque form.submitted pasa a true
 
-    // El backend compara sin distinguir mayúsculas, pero sí tildes ("Junin" y "Junín" serían distintas).
-    // Por eso se controla acá también, ignorando tildes, mayúsculas y espacios de más.
+    // El backend también lo controla; acá se avisa antes de mandar el pedido.
+    // Se ignoran tildes, mayúsculas y espacios de más ("Junin" y "Junín" son la misma).
     if (this.estaRepetida()) {
-      this.errorForm.set('Ya existe esa localidad en esa provincia');
+      this.errorForm.set('Ya existe esa localidad en ese partido');
       return;
     }
 
@@ -99,6 +133,7 @@ export class Localidades implements OnInit {
     const datos: Localidad = {
       nombreLocalidad: this.datos.nombreLocalidad.trim(),
       provinciaLocalidad: this.datos.provinciaLocalidad.trim(),
+      partido: (this.datos.partido ?? '').trim(),
     };
     const editando = this.editando();
     const pedido = editando?.idLocalidad != null
@@ -115,7 +150,7 @@ export class Localidades implements OnInit {
       },
       error: (err: HttpErrorResponse) => {
         const { mensaje, errores } = leerError(err);
-        this.errorForm.set(mensaje); // ej. "Ya existe esa localidad en esa provincia"
+        this.errorForm.set(mensaje); // ej. "Ya existe la localidad Junín en el partido de Junín"
         this.errores.set(errores);
         this.guardando.set(false);
       },
@@ -161,16 +196,17 @@ export class Localidades implements OnInit {
     this.formAbierto.set(true);
   }
 
-  // true si ya hay otra localidad con el mismo nombre y provincia (sin contar la que se está editando)
+  // true si ya hay otra localidad con el mismo nombre y partido (sin contar la que se está editando).
+  // El partido es lo que distingue, por ejemplo, Canning (Esteban Echeverría) de Canning (Ezeiza).
   private estaRepetida(): boolean {
     const id = this.editando()?.idLocalidad;
     const nombre = this.normalizar(this.datos.nombreLocalidad);
-    const provincia = this.normalizar(this.datos.provinciaLocalidad);
+    const partido = this.normalizar(this.datos.partido ?? '');
     return this.localidades().some(
       (l) =>
         l.idLocalidad !== id &&
         this.normalizar(l.nombreLocalidad) === nombre &&
-        this.normalizar(l.provinciaLocalidad) === provincia,
+        this.normalizar(l.partido ?? '') === partido,
     );
   }
 
@@ -187,8 +223,8 @@ export class Localidades implements OnInit {
   private ordenar(lista: Localidad[]): Localidad[] {
     return [...lista].sort(
       (a, b) =>
-        a.provinciaLocalidad.localeCompare(b.provinciaLocalidad, 'es') ||
-        a.nombreLocalidad.localeCompare(b.nombreLocalidad, 'es'),
+        a.nombreLocalidad.localeCompare(b.nombreLocalidad, 'es') ||
+        (a.partido ?? '').localeCompare(b.partido ?? '', 'es'),
     );
   }
 }

@@ -10,17 +10,21 @@
       <span class="icon icon-sm">chevron_left</span>
     </button>
 
-    @for (n of paginas(); track n) {
-      <button
-        type="button"
-        class="btn btn-sm"
-        [class.btn-primary]="n === pagina()"
-        [class.btn-secondary]="n !== pagina()"
-        [attr.aria-current]="n === pagina() ? 'page' : null"
-        (click)="ir(n)"
-      >
-        {{ n + 1 }}
-      </button>
+    @for (n of paginas(); track $index) {
+      @if (n === -1) {
+        <span class="puntos" aria-hidden="true">…</span>
+      } @else {
+        <button
+          type="button"
+          class="btn btn-sm"
+          [class.btn-primary]="n === pagina()"
+          [class.btn-secondary]="n !== pagina()"
+          [attr.aria-current]="n === pagina() ? 'page' : null"
+          (click)="ir(n)"
+        >
+          {{ n + 1 }}
+        </button>
+      }
     }
 
     <button

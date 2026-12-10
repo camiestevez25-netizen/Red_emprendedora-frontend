@@ -153,8 +153,7 @@
                 <option [ngValue]="null" disabled>Elegí tu localidad</option>
                 @for (loc of localidades(); track loc.idLocalidad) {
                   <option [ngValue]="loc.idLocalidad">
-                    {{ loc.nombreLocalidad }}, {{ loc.provinciaLocalidad }}
-                  </option>
+                    {{ loc.nombreLocalidad }}, {{ loc.partido ?? loc.provinciaLocalidad }}                  </option>
                 }
               </select>
               @if ((localidad.touched || form.submitted) && localidad.errors?.['required']) {
