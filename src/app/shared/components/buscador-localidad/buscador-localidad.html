@@ -1,0 +1,46 @@
+<div class="buscador-localidad">
+  <input
+    type="text"
+    role="combobox"
+    autocomplete="off"
+    [attr.id]="id() || null"
+    [attr.aria-label]="ariaLabel()"
+    [attr.aria-expanded]="abierto()"
+    [attr.aria-controls]="(id() || 'localidad') + '-lista'"
+    [attr.aria-activedescendant]="abierto() && opciones().length ? idOpcion(activo()) : null"
+    [placeholder]="textoTodas() ?? placeholder()"
+    [value]="texto()"
+    [disabled]="deshabilitado()"
+    (input)="escribir($any($event.target).value)"
+    (focus)="abrir()"
+    (click)="abrir()"
+    (blur)="salir()"
+    (keydown)="teclado($event)"
+  />
+  <span class="icon icono" aria-hidden="true">search</span>
+
+  @if (abierto()) {
+    <ul class="sugerencias" role="listbox" [attr.id]="(id() || 'localidad') + '-lista'">
+      @for (op of opciones(); track $index; let i = $index) {
+        <!-- mousedown + preventDefault: elige antes de que el campo pierda el foco -->
+        <li
+          role="option"
+          [attr.id]="idOpcion(i)"
+          [attr.aria-selected]="i === activo()"
+          [class.activa]="i === activo()"
+          (mousedown)="$event.preventDefault(); elegir(op)"
+          (mouseenter)="activo.set(i)"
+        >
+          @if (op === null) {
+            {{ textoTodas() }}
+          } @else {
+            <span class="nombre">{{ op.nombreLocalidad }}</span>
+            <span class="partido">{{ op.partido ?? op.provinciaLocalidad }}</span>
+          }
+        </li>
+      } @empty {
+        <li class="vacio">No hay localidades que coincidan con "{{ texto() }}".</li>
+      }
+    </ul>
+  }
+</div>

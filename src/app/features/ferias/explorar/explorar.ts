@@ -9,10 +9,11 @@ import { claveFecha, claveHoy } from '../../../shared/utils/fechas';
 import { LocalidadService } from '../../../core/services/localidad.service';
 import { Localidad } from '../../../core/models/localidad.model';
 import { Paginador } from '../../../shared/components/paginador/paginador';
+import { BuscadorLocalidad } from '../../../shared/components/buscador-localidad/buscador-localidad';
 
 @Component({
   selector: 'app-explorar',
-  imports: [FormsModule, TarjetaFeria, Paginador],
+  imports: [FormsModule, TarjetaFeria, Paginador, BuscadorLocalidad],
   templateUrl: './explorar.html',
   styleUrl: './explorar.css',
 })
