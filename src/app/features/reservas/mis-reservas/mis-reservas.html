@@ -33,7 +33,36 @@
           <p class="reserva-stand">Stand {{ r.numeroStand }}</p>
           <span class="tag">{{ precio(r.costoStand) }}</span>
 
+          @switch (estadoPago(r)) {
+            @case ('PAGADO') {
+              <p class="pago pago-ok">Pagado</p>
+            }
+            @case ('PENDIENTE') {
+              @if (restante(r) > 0) {
+                <p class="pago pago-pendiente">
+                  Falta pagar. Te quedan <strong>{{ cuenta(r) }}</strong> para pagarlo.
+                </p>
+              } @else {
+                <p class="pago pago-vencido">Se venció el plazo de pago: el stand se libera en breve.</p>
+              }
+            }
+            @case ('CANCELACION_SOLICITADA') {
+              <p class="pago pago-pendiente">Pediste la cancelación: la organizadora la tiene que aprobar.</p>
+            }
+          }
+
           <div class="acciones">
+            @if (puedePagar(r)) {
+              <button
+                type="button"
+                class="btn btn-primary btn-sm"
+                [disabled]="pagandoId() === r.idStand"
+                [attr.aria-label]="'Pagar el stand ' + r.numeroStand"
+                (click)="pagar(r)"
+              >
+                Pagar ahora
+              </button>
+            }
             <a class="btn btn-secondary btn-sm" [routerLink]="['/ferias', r.idEvento]">Ver feria</a>
             @if (puedeCancelar(r)) {
               <button

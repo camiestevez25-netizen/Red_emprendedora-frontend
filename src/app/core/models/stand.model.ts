@@ -1,3 +1,6 @@
+// Estado del pago de un stand reservado (viene como texto desde el backend)
+export type EstadoPago = 'SIN_PAGO' | 'PENDIENTE' | 'PAGADO' | 'CANCELACION_SOLICITADA';
+
 // GET /api/stands (paginando), GET /api/stands/{id}
 export interface Stand {
     idStand: number;
@@ -11,6 +14,22 @@ export interface Stand {
     idUsuario: number | null;
     nombreUsuario: string | null;
     nombreEmprendimiento: string | null;
+    // Pago con Mercado Pago. reservadoHasta es la fecha límite (ISO) mientras el pago está PENDIENTE
+    estadoPago?: EstadoPago;
+    reservadoHasta?: string | null;
+}
+
+// POST /api/pagos/stand/{idStand}/preferencia
+export interface PreferenciaPago {
+    idPreferencia: string;
+    initPoint: string; // link de Mercado Pago al que se redirige a la usuaria
+    sandboxInitPoint: string;
+}
+
+// GET /api/pagos/verificar?payment_id=
+export interface ResultadoPago {
+    estadoMp: string; // approved, pending, in_process, rejected…
+    stand: Stand;
 }
 
 // POST /api/stands y PUT /api/stands/{id}

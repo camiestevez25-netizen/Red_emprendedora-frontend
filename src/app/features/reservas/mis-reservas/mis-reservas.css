@@ -71,3 +71,22 @@
     align-items: flex-start;
   }
 }
+
+/* Estado del pago de cada reserva */
+.pago {
+  margin: 0;
+  font-size: 14px;
+}
+
+.pago-ok {
+  color: var(--color-success, #1f7a3d);
+  font-weight: 600;
+}
+
+.pago-pendiente {
+  color: var(--color-muted);
+}
+
+.pago-vencido {
+  color: var(--color-danger, #b3261e);
+}

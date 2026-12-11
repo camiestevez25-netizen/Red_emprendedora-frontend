@@ -107,6 +107,32 @@ describe('StandService', () => {
     req.flush({});
   });
 
+  it('rechazarCancelacion hace PUT /stands/{id}/rechazar-cancelacion', () => {
+    service.rechazarCancelacion(7).subscribe();
+    const req = http.expectOne(`${url}/7/rechazar-cancelacion`);
+    expect(req.request.method).toBe('PUT');
+    expect(req.request.body).toBeNull();
+    req.flush({});
+  });
+
+  it('crearPreferencia hace POST /pagos/stand/{id}/preferencia y devuelve el link de pago', () => {
+    let initPoint: string | undefined;
+    service.crearPreferencia(7).subscribe((p) => (initPoint = p.initPoint));
+    const req = http.expectOne(`${environment.apiUrl}/pagos/stand/7/preferencia`);
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toBeNull();
+    req.flush({ idPreferencia: 'abc', initPoint: 'https://mp/pagar', sandboxInitPoint: 'https://mp/sandbox' });
+    expect(initPoint).toBe('https://mp/pagar');
+  });
+
+  it('verificarPago hace GET /pagos/verificar con el payment_id', () => {
+    service.verificarPago('123').subscribe();
+    const req = http.expectOne((r) => r.url === `${environment.apiUrl}/pagos/verificar`);
+    expect(req.request.method).toBe('GET');
+    expect(req.request.params.get('payment_id')).toBe('123');
+    req.flush({ estadoMp: 'approved', stand: {} });
+  });
+
   it('contarOcupados hace GET /stands/evento/{id}/contar-ocupados y devuelve el número', () => {
     let resultado: number | undefined;
     service.contarOcupados(3).subscribe((n) => (resultado = n));

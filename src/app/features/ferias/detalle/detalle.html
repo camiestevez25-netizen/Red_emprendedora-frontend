@@ -123,8 +123,21 @@
                   Reservar
                 </button>
               }
+            } @else if (esMio(s) && pendienteDePago(s)) {
+              <span class="text-small text-muted">Reservado por vos, falta pagarlo</span>
+              <button
+                type="button"
+                class="btn btn-primary btn-sm"
+                [disabled]="pagandoId() === s.idStand"
+                [attr.aria-label]="'Pagar el stand ' + s.numeroStand"
+                (click)="pagar(s)"
+              >
+                Pagar ahora
+              </button>
             } @else if (esMio(s)) {
               <span class="text-small text-muted">Reservado por vos</span>
+            } @else if (pendienteDePago(s)) {
+              <span class="text-small text-muted">En proceso de pago</span>
             }
           </article>
         } @empty {
@@ -141,7 +154,7 @@
     [abierto]="standElegido() !== null"
     [titulo]="'¿Reservar el stand ' + (standElegido()?.numeroStand ?? '') + '?'"
     [mensaje]="mensajeModal()"
-    textoConfirmar="Reservar"
+    textoConfirmar="Reservar y pagar"
     tipo="primario"
     [cargando]="reservando()"
     [error]="errorModal()"

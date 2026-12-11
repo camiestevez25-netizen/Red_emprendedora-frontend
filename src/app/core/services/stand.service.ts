@@ -3,7 +3,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, forkJoin, map } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { Page } from '../models/page.model';
-import { Stand, StandFiltro, StandRequest } from '../models/stand.model';
+import { PreferenciaPago, ResultadoPago, Stand, StandFiltro, StandRequest } from '../models/stand.model';
 
 // Paginación de GET /api/stands (page empieza en 0). sort: "numeroStand,asc"
 export interface PaginacionStand {
@@ -22,6 +22,7 @@ export interface OcupacionStands {
 export class StandService {
   private readonly http = inject(HttpClient);
   private readonly url = `${environment.apiUrl}/stands`;
+  private readonly urlPagos = `${environment.apiUrl}/pagos`;
 
   // GET /api/stands?idEvento=&estadoStand=&numeroStand=&nombreEvento=&idUsuario=&page=&size=&sort=
   // Devuelve un Page<Stand> de Spring (usar content, totalElements, totalPages…)
@@ -68,6 +69,22 @@ export class StandService {
   // PUT /api/stands/{id}/cancelar-reserva. Devuelve el stand ya liberado
   cancelarReserva(id: number): Observable<Stand> {
     return this.http.put<Stand>(`${this.url}/${id}/cancelar-reserva`, null);
+  }
+
+  // PUT /api/stands/{id}/rechazar-cancelacion (solo la organizadora). El stand vuelve a quedar pagado
+  rechazarCancelacion(id: number): Observable<Stand> {
+    return this.http.put<Stand>(`${this.url}/${id}/rechazar-cancelacion`, null);
+  }
+
+  // POST /api/pagos/stand/{idStand}/preferencia. Crea el pago en Mercado Pago (Checkout Pro)
+  crearPreferencia(idStand: number): Observable<PreferenciaPago> {
+    return this.http.post<PreferenciaPago>(`${this.urlPagos}/stand/${idStand}/preferencia`, null);
+  }
+
+  // GET /api/pagos/verificar?payment_id=. Confirma el pago al volver de Mercado Pago
+  verificarPago(paymentId: string): Observable<ResultadoPago> {
+    const params = new HttpParams().set('payment_id', paymentId);
+    return this.http.get<ResultadoPago>(`${this.urlPagos}/verificar`, { params });
   }
 
   // GET /api/stands/evento/{idEvento}/contar-ocupados. Responde un número suelto
