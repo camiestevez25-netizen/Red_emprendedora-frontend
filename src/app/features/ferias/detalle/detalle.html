@@ -92,6 +92,17 @@
         </div>
       }
 
+      @if (cupos(); as c) {
+        <div class="cupos">
+          <span class="text-small text-muted">
+            Cupo: {{ c.cupoPorRubro }} {{ c.cupoPorRubro === 1 ? 'stand' : 'stands' }} por rubro.
+          </span>
+          @for (r of c.rubros; track r.rubro) {
+            <span class="tag">{{ r.rubro }}: {{ r.ocupados }}/{{ r.cupo }}</span>
+          }
+        </div>
+      }
+
       <div class="stands-encabezado">
         <h2>Stands</h2>
         @if (stands().length > 0) {

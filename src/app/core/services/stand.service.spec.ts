@@ -133,6 +133,15 @@ describe('StandService', () => {
     req.flush({ estadoMp: 'approved', stand: {} });
   });
 
+  it('cupos hace GET /stands/evento/{id}/cupos', () => {
+    let cupoPorRubro: number | undefined;
+    service.cupos(3).subscribe((c) => (cupoPorRubro = c.cupoPorRubro));
+    const req = http.expectOne(`${url}/evento/3/cupos`);
+    expect(req.request.method).toBe('GET');
+    req.flush({ cupoPorRubro: 3, rubros: [{ rubro: 'Gastronomía', ocupados: 2, cupo: 3, disponibles: 1 }] });
+    expect(cupoPorRubro).toBe(3);
+  });
+
   it('contarOcupados hace GET /stands/evento/{id}/contar-ocupados y devuelve el número', () => {
     let resultado: number | undefined;
     service.contarOcupados(3).subscribe((n) => (resultado = n));

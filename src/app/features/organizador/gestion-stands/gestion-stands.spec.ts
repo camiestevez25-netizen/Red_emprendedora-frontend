@@ -61,6 +61,7 @@ describe('GestionStands', () => {
   let actualizar: ReturnType<typeof vi.fn>;
   let eliminar: ReturnType<typeof vi.fn>;
   let cancelarReserva: ReturnType<typeof vi.fn>;
+  let rechazarCancelacion: ReturnType<typeof vi.fn>;
 
   function crearPantalla() {
     const fixture = TestBed.createComponent(GestionStands);
@@ -77,6 +78,7 @@ describe('GestionStands', () => {
     );
     eliminar = vi.fn(() => of(undefined));
     cancelarReserva = vi.fn((id: number) => of(stand(id, id)));
+    rechazarCancelacion = vi.fn((id: number) => of(stand(id, id, false)));
 
     TestBed.configureTestingModule({
       imports: [GestionStands],
@@ -96,6 +98,7 @@ describe('GestionStands', () => {
             actualizar,
             eliminar,
             cancelarReserva,
+            rechazarCancelacion,
             ocupacion: () => of({ ocupados: 1, total: 2 }),
           },
         },
@@ -259,5 +262,57 @@ describe('GestionStands', () => {
     expect(el.textContent).toContain('Editar');
     expect(el.textContent).toContain('Eliminar');
     expect(el.textContent).toContain('Cancelar reserva');
+  });
+
+  it('un stand pagado muestra "Pagado" y al cancelarlo avisa que hay que devolver el dinero', () => {
+    const pagado = { ...stand(2, 2, false), estadoPago: 'PAGADO' as const };
+    listar.mockReturnValue(of(pagina([pagado])));
+    const fixture = crearPantalla();
+    const pantalla = fixture.componentInstance;
+
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Pagado');
+    pantalla.pedirCancelarReserva(pagado);
+    expect(pantalla.mensajeModal()).toContain('Mercado Pago');
+    pantalla.confirmarAccion();
+
+    expect(cancelarReserva).toHaveBeenCalledWith(2);
+    expect(pantalla.mensajeOk()).toContain('Mercado Pago');
+  });
+
+  it('con un pedido de cancelación muestra "Aprobar cancelación" y "Rechazar"', () => {
+    const pedido = { ...stand(2, 2, false), estadoPago: 'CANCELACION_SOLICITADA' as const };
+    listar.mockReturnValue(of(pagina([pedido])));
+    const el = crearPantalla().nativeElement as HTMLElement;
+
+    expect(el.textContent).toContain('Pidió cancelar');
+    expect(el.textContent).toContain('Aprobar cancelación');
+    expect(el.textContent).toContain('Rechazar');
+  });
+
+  it('aprobar la cancelación libera el stand', () => {
+    const pedido = { ...stand(2, 2, false), estadoPago: 'CANCELACION_SOLICITADA' as const };
+    const pantalla = crearPantalla().componentInstance;
+
+    pantalla.pedirCancelarReserva(pedido);
+    expect(pantalla.tituloModal()).toContain('Aprobar la cancelación');
+    pantalla.confirmarAccion();
+
+    expect(cancelarReserva).toHaveBeenCalledWith(2);
+  });
+
+  it('rechazar la cancelación pide confirmación y llama al backend', () => {
+    const pedido = { ...stand(2, 2, false), estadoPago: 'CANCELACION_SOLICITADA' as const };
+    const pantalla = crearPantalla().componentInstance;
+
+    pantalla.pedirRechazarCancelacion(stand(2, 2, false)); // sin pedido: no hace nada
+    expect(pantalla.accion()).toBeNull();
+
+    pantalla.pedirRechazarCancelacion(pedido);
+    expect(pantalla.accion()?.tipo).toBe('rechazarCancelacion');
+    expect(rechazarCancelacion).not.toHaveBeenCalled();
+    pantalla.confirmarAccion();
+
+    expect(rechazarCancelacion).toHaveBeenCalledWith(2);
+    expect(pantalla.mensajeOk()).toContain('sigue pagado');
   });
 });

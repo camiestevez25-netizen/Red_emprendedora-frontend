@@ -32,6 +32,19 @@ export interface ResultadoPago {
     stand: Stand;
 }
 
+// GET /api/stands/evento/{idEvento}/cupos (solo rubros que ya tienen reservas)
+export interface CupoRubro {
+    rubro: string;
+    ocupados: number;
+    cupo: number;
+    disponibles: number;
+}
+
+export interface CuposEvento {
+    cupoPorRubro: number;
+    rubros: CupoRubro[];
+}
+
 // POST /api/stands y PUT /api/stands/{id}
 export interface StandRequest {
     costoStand: number; // > 0

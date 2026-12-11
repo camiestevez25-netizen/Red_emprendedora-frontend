@@ -3,7 +3,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, forkJoin, map } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { Page } from '../models/page.model';
-import { PreferenciaPago, ResultadoPago, Stand, StandFiltro, StandRequest } from '../models/stand.model';
+import { CuposEvento, PreferenciaPago, ResultadoPago, Stand, StandFiltro, StandRequest } from '../models/stand.model';
 
 // Paginación de GET /api/stands (page empieza en 0). sort: "numeroStand,asc"
 export interface PaginacionStand {
@@ -85,6 +85,11 @@ export class StandService {
   verificarPago(paymentId: string): Observable<ResultadoPago> {
     const params = new HttpParams().set('payment_id', paymentId);
     return this.http.get<ResultadoPago>(`${this.urlPagos}/verificar`, { params });
+  }
+
+  // GET /api/stands/evento/{idEvento}/cupos. Cupo por rubro de la feria
+  cupos(idEvento: number): Observable<CuposEvento> {
+    return this.http.get<CuposEvento>(`${this.url}/evento/${idEvento}/cupos`);
   }
 
   // GET /api/stands/evento/{idEvento}/contar-ocupados. Responde un número suelto

@@ -141,7 +141,12 @@
                 <strong>{{ s.numeroStand }}</strong>
               </td>
               <td>{{ precio(s.costoStand) }}</td>
-              <td><app-badge-estado [estado]="s.estadoStandTexto" /></td>
+              <td>
+                <app-badge-estado [estado]="s.estadoStandTexto" />
+                @if (textoPago(s)) {
+                  <span class="dato-extra text-small text-muted">{{ textoPago(s) }}</span>
+                }
+              </td>
               <td>
                 @if (s.nombreUsuario) {
                   {{ s.nombreUsuario }}
@@ -173,6 +178,23 @@
                         (click)="pedirEliminar(s)"
                       >
                         Eliminar
+                      </button>
+                    } @else if (pidioCancelar(s)) {
+                      <button
+                        type="button"
+                        class="btn btn-outline-danger btn-sm"
+                        [attr.aria-label]="'Aprobar la cancelación del stand ' + s.numeroStand"
+                        (click)="pedirCancelarReserva(s)"
+                      >
+                        Aprobar cancelación
+                      </button>
+                      <button
+                        type="button"
+                        class="btn btn-secondary btn-sm"
+                        [attr.aria-label]="'Rechazar la cancelación del stand ' + s.numeroStand"
+                        (click)="pedirRechazarCancelacion(s)"
+                      >
+                        Rechazar
                       </button>
                     } @else {
                       <button
@@ -212,8 +234,8 @@
     [abierto]="accion() !== null"
     [titulo]="tituloModal()"
     [mensaje]="mensajeModal()"
-    [textoConfirmar]="accion()?.tipo === 'eliminar' ? 'Eliminar' : 'Cancelar reserva'"
-    tipo="peligro"
+    [textoConfirmar]="textoConfirmar()"
+    [tipo]="accion()?.tipo === 'rechazarCancelacion' ? 'primario' : 'peligro'"
     [cargando]="procesando()"
     [error]="errorModal()"
     (confirmar)="confirmarAccion()"
