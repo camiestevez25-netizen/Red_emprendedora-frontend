@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
-import { provideRouter } from '@angular/router';
+import { ActivatedRoute, provideRouter } from '@angular/router';
 import { signal } from '@angular/core';
 import { of, throwError } from 'rxjs';
 import { vi } from 'vitest';
@@ -41,6 +41,9 @@ function pagina(content: Stand[], number = 0, totalPages = 1): Page<Stand> {
 describe('MisReservas', () => {
   let listar: ReturnType<typeof vi.fn>;
   let cancelarReserva: ReturnType<typeof vi.fn>;
+  let crearPreferencia: ReturnType<typeof vi.fn>;
+  let verificarPago: ReturnType<typeof vi.fn>;
+  let consulta: Record<string, string>;
 
   function crear() {
     const fixture = TestBed.createComponent(MisReservas);
@@ -51,13 +54,20 @@ describe('MisReservas', () => {
   beforeEach(() => {
     listar = vi.fn(() => of(pagina([reserva(1, 4), reserva(2, 5)])));
     cancelarReserva = vi.fn((id: number) => of(reserva(id, id)));
+    crearPreferencia = vi.fn(() => of({ idPreferencia: 'p1', initPoint: 'https://mp/pagar', sandboxInitPoint: 's' }));
+    verificarPago = vi.fn(() => of({ estadoMp: 'approved', stand: reserva(1, 4) }));
+    consulta = {};
 
     TestBed.configureTestingModule({
       imports: [MisReservas],
       providers: [
         provideRouter([]),
         { provide: AuthService, useValue: { usuarioActual: signal({ idUsuario: 7 }) } },
-        { provide: StandService, useValue: { listar, cancelarReserva } },
+        {
+          provide: ActivatedRoute,
+          useValue: { snapshot: { queryParamMap: { get: (k: string) => consulta[k] ?? null } } },
+        },
+        { provide: StandService, useValue: { listar, cancelarReserva, crearPreferencia, verificarPago } },
       ],
     });
   });
@@ -157,5 +167,83 @@ describe('MisReservas', () => {
 
     expect(pantalla.mensajeError()).toBe('Error del servidor');
     expect(pantalla.cargando()).toBe(false);
+  });
+
+  it('una reserva pendiente muestra la cuenta regresiva y permite pagar', () => {
+    const pendiente = {
+      ...reserva(1, 4),
+      estadoPago: 'PENDIENTE' as const,
+      reservadoHasta: new Date(Date.now() + 10 * 60 * 1000).toISOString(),
+    };
+    listar.mockReturnValue(of(pagina([pendiente])));
+    const fixture = crear();
+    const pantalla = fixture.componentInstance;
+    const el = fixture.nativeElement as HTMLElement;
+
+    expect(pantalla.puedePagar(pendiente)).toBe(true);
+    expect(el.textContent).toContain('Falta pagar');
+    expect(el.textContent).toContain('Pagar ahora');
+  });
+
+  it('con el plazo vencido ya no se puede pagar', () => {
+    const vencida = {
+      ...reserva(1, 4),
+      estadoPago: 'PENDIENTE' as const,
+      reservadoHasta: new Date(Date.now() - 60 * 1000).toISOString(),
+    };
+    const pantalla = crear().componentInstance;
+
+    expect(pantalla.puedePagar(vencida)).toBe(false);
+  });
+
+  it('pagar crea la preferencia y redirige a Mercado Pago', () => {
+    const pendiente = {
+      ...reserva(1, 4),
+      estadoPago: 'PENDIENTE' as const,
+      reservadoHasta: new Date(Date.now() + 10 * 60 * 1000).toISOString(),
+    };
+    const pantalla = crear().componentInstance;
+    const redirigir = vi
+      .spyOn(pantalla as unknown as { redirigir: (url: string) => void }, 'redirigir')
+      .mockImplementation(() => undefined);
+
+    pantalla.pagar(pendiente);
+
+    expect(crearPreferencia).toHaveBeenCalledWith(1);
+    expect(redirigir).toHaveBeenCalledWith('https://mp/pagar');
+  });
+
+  it('cancelar un stand ya pagado avisa que se envió el pedido a la organizadora', () => {
+    cancelarReserva.mockReturnValue(of({ ...reserva(1, 4), estadoPago: 'CANCELACION_SOLICITADA' }));
+    const pantalla = crear().componentInstance;
+
+    pantalla.pedirCancelar({ ...reserva(1, 4), estadoPago: 'PAGADO' });
+    expect(pantalla.mensajeModal()).toContain('pedido de cancelación');
+    pantalla.confirmarCancelacion();
+
+    expect(pantalla.mensajeOk()).toContain('pedido de cancelación');
+  });
+
+  it('con la cancelación ya pedida no se puede volver a cancelar', () => {
+    const pantalla = crear().componentInstance;
+
+    expect(pantalla.puedeCancelar({ ...reserva(1, 4), estadoPago: 'CANCELACION_SOLICITADA' })).toBe(false);
+  });
+
+  it('al volver de Mercado Pago con el pago aprobado, lo verifica y avisa', () => {
+    consulta = { pago: 'ok', payment_id: '123' };
+    const pantalla = crear().componentInstance;
+
+    expect(verificarPago).toHaveBeenCalledWith('123');
+    expect(pantalla.mensajeOk()).toContain('Pago aprobado');
+    expect(listar).toHaveBeenCalled();
+  });
+
+  it('al volver de Mercado Pago con error, avisa que el stand sigue reservado', () => {
+    consulta = { pago: 'error' };
+    const pantalla = crear().componentInstance;
+
+    expect(verificarPago).not.toHaveBeenCalled();
+    expect(pantalla.mensajeError()).toContain('Pagar ahora');
   });
 });

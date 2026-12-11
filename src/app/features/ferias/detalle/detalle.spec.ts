@@ -66,6 +66,7 @@ describe('Detalle', () => {
   let estadoFeria: Evento['estado'];
   let listar: ReturnType<typeof vi.fn>;
   let reservar: ReturnType<typeof vi.fn>;
+  let crearPreferencia: ReturnType<typeof vi.fn>;
   let obtenerContacto: ReturnType<typeof vi.fn>;
 
   function crear() {
@@ -79,6 +80,7 @@ describe('Detalle', () => {
     estadoFeria = 'Activo';
     listar = vi.fn(() => of(pagina([stand(1, 1, true), stand(2, 2, false, 9), stand(3, 3, true)])));
     reservar = vi.fn((id: number, idUsuario: number) => of({ ...stand(id, id, false, idUsuario) }));
+    crearPreferencia = vi.fn(() => of({ idPreferencia: 'p1', initPoint: 'https://mp/pagar', sandboxInitPoint: 'https://mp/sandbox' }));
     obtenerContacto = vi.fn(() => of({ idUsuario: 5, nombre: 'Ana', telefono: '249 412-3456' }));
 
     TestBed.configureTestingModule({
@@ -97,7 +99,7 @@ describe('Detalle', () => {
           },
         },
         { provide: EventoService, useValue: { obtener: () => of(feria(estadoFeria)) } },
-        { provide: StandService, useValue: { listar, reservar } },
+        { provide: StandService, useValue: { listar, reservar, crearPreferencia } },
         { provide: UsuarioService, useValue: { obtenerContacto } },
       ],
     });
@@ -136,6 +138,7 @@ describe('Detalle', () => {
 
   it('al confirmar reserva con el id de la usuaria logueada y marca el stand como ocupado', () => {
     const detalle = crear().componentInstance;
+    vi.spyOn(detalle as unknown as { redirigir: () => void }, 'redirigir').mockImplementation(() => undefined);
 
     detalle.pedirReserva(stand(1, 1, true));
     detalle.confirmarReserva();
@@ -145,6 +148,60 @@ describe('Detalle', () => {
     expect(detalle.disponibles()).toBe(1);
     expect(detalle.standElegido()).toBeNull();
     expect(detalle.mensajeOk()).toContain('stand 1');
+  });
+
+  it('después de reservar crea el pago y redirige a Mercado Pago', () => {
+    const detalle = crear().componentInstance;
+    const redirigir = vi
+      .spyOn(detalle as unknown as { redirigir: (url: string) => void }, 'redirigir')
+      .mockImplementation(() => undefined);
+
+    detalle.pedirReserva(stand(1, 1, true));
+    detalle.confirmarReserva();
+
+    expect(crearPreferencia).toHaveBeenCalledWith(1);
+    expect(redirigir).toHaveBeenCalledWith('https://mp/pagar');
+  });
+
+  it('si no se puede abrir Mercado Pago, avisa que el stand queda reservado para pagar después', () => {
+    crearPreferencia.mockReturnValue(
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 502,
+            error: { status: 502, mensaje: 'Mercado Pago no responde' },
+          }),
+      ),
+    );
+    const detalle = crear().componentInstance;
+    const redirigir = vi
+      .spyOn(detalle as unknown as { redirigir: (url: string) => void }, 'redirigir')
+      .mockImplementation(() => undefined);
+
+    detalle.pedirReserva(stand(1, 1, true));
+    detalle.confirmarReserva();
+
+    expect(redirigir).not.toHaveBeenCalled();
+    expect(detalle.mensajeOk()).toContain('Mis reservas');
+    expect(detalle.pagandoId()).toBeNull();
+  });
+
+  it('un stand en proceso de pago de otra persona se muestra como tal y sin botón', () => {
+    const otro = { ...stand(2, 2, false, 9), estadoPago: 'PENDIENTE' as const };
+    listar.mockReturnValue(of(pagina([otro])));
+    const el = crear().nativeElement as HTMLElement;
+
+    expect(el.textContent).toContain('En proceso de pago');
+    expect(el.textContent).not.toContain('Pagar ahora');
+  });
+
+  it('un stand mío pendiente de pago ofrece "Pagar ahora"', () => {
+    const mio = { ...stand(2, 2, false, 7), estadoPago: 'PENDIENTE' as const };
+    listar.mockReturnValue(of(pagina([mio])));
+    const el = crear().nativeElement as HTMLElement;
+
+    expect(el.textContent).toContain('falta pagarlo');
+    expect(el.textContent).toContain('Pagar ahora');
   });
 
   it('si el backend rechaza la reserva, muestra su mensaje en el modal y deja el stand libre', () => {
