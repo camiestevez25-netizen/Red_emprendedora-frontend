@@ -6,7 +6,7 @@ import { AuthService } from '../../../core/services/auth.service';
 import { EventoService } from '../../../core/services/evento.service';
 import { StandService } from '../../../core/services/stand.service';
 import { Evento } from '../../../core/models/evento.model';
-import { Stand } from '../../../core/models/stand.model';
+import { CuposEvento, Stand } from '../../../core/models/stand.model';
 import { leerError } from '../../../core/utils/api-error.util';
 import { BadgeEstado } from '../../../shared/components/badge-estado/badge-estado';
 import { ModalConfirmacion } from '../../../shared/components/modal-confirmacion/modal-confirmacion';
@@ -52,6 +52,8 @@ export class Detalle {
 
   readonly evento = signal<Evento | null>(null);
   readonly stands = signal<Stand[]>([]);
+  // Cupo por rubro de la feria. Si no se puede traer, simplemente no se muestra
+  readonly cupos = signal<CuposEvento | null>(null);
   readonly cargando = signal(true);
   readonly mensajeError = signal('');
 
@@ -115,6 +117,7 @@ export class Detalle {
         this.stands.set(stands.content);
         this.cargando.set(false);
         this.cargarContacto(evento.idUsuario);
+        this.cargarCupos();
       },
       error: (err: HttpErrorResponse) => {
         this.cargando.set(false);
@@ -168,6 +171,7 @@ export class Detalle {
         this.standElegido.set(null);
         this.mensajeOk.set(`Reservaste el stand ${reservado.numeroStand}. Te llevamos a Mercado Pago para pagarlo…`);
         this.refrescarEstadoFeria();
+        this.cargarCupos();
         this.pagar(reservado);
       },
       error: (err: HttpErrorResponse) => {
@@ -194,6 +198,14 @@ export class Detalle {
   // Aparte para poder reemplazarlo en los tests
   protected redirigir(url: string): void {
     window.location.assign(url);
+  }
+
+  // GET /api/stands/evento/{id}/cupos
+  private cargarCupos(): void {
+    this.standService.cupos(this.id).subscribe({
+      next: (cupos) => this.cupos.set(cupos),
+      error: () => this.cupos.set(null),
+    });
   }
 
   // Si se reservó el último stand, la feria pasa a "Agotado": se vuelve a pedir para mostrarlo

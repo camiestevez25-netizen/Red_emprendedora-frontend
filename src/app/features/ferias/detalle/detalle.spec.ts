@@ -67,6 +67,7 @@ describe('Detalle', () => {
   let listar: ReturnType<typeof vi.fn>;
   let reservar: ReturnType<typeof vi.fn>;
   let crearPreferencia: ReturnType<typeof vi.fn>;
+  let cupos: ReturnType<typeof vi.fn>;
   let obtenerContacto: ReturnType<typeof vi.fn>;
 
   function crear() {
@@ -81,6 +82,7 @@ describe('Detalle', () => {
     listar = vi.fn(() => of(pagina([stand(1, 1, true), stand(2, 2, false, 9), stand(3, 3, true)])));
     reservar = vi.fn((id: number, idUsuario: number) => of({ ...stand(id, id, false, idUsuario) }));
     crearPreferencia = vi.fn(() => of({ idPreferencia: 'p1', initPoint: 'https://mp/pagar', sandboxInitPoint: 'https://mp/sandbox' }));
+    cupos = vi.fn(() => of({ cupoPorRubro: 3, rubros: [{ rubro: 'Gastronomía', ocupados: 2, cupo: 3, disponibles: 1 }] }));
     obtenerContacto = vi.fn(() => of({ idUsuario: 5, nombre: 'Ana', telefono: '249 412-3456' }));
 
     TestBed.configureTestingModule({
@@ -99,7 +101,7 @@ describe('Detalle', () => {
           },
         },
         { provide: EventoService, useValue: { obtener: () => of(feria(estadoFeria)) } },
-        { provide: StandService, useValue: { listar, reservar, crearPreferencia } },
+        { provide: StandService, useValue: { listar, reservar, crearPreferencia, cupos } },
         { provide: UsuarioService, useValue: { obtenerContacto } },
       ],
     });
@@ -280,5 +282,21 @@ describe('Detalle', () => {
 
     expect(fixture.componentInstance.evento()?.nombre).toBe('Feria del Lago');
     expect(el.querySelector('a[href^="https://wa.me/"]')).toBeNull();
+  });
+
+  it('muestra el cupo por rubro de la feria', () => {
+    const el = crear().nativeElement as HTMLElement;
+
+    expect(cupos).toHaveBeenCalledWith(3);
+    expect(el.textContent).toContain('Cupo: 3 stands por rubro');
+    expect(el.textContent).toContain('Gastronomía: 2/3');
+  });
+
+  it('si no se pueden traer los cupos, la feria se muestra igual', () => {
+    cupos.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 500 })));
+    const fixture = crear();
+
+    expect(fixture.componentInstance.cupos()).toBeNull();
+    expect(fixture.componentInstance.evento()?.nombre).toBe('Feria del Lago');
   });
 });

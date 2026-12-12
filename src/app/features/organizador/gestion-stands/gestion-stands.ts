@@ -2,7 +2,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule, NgForm } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { map } from 'rxjs';
+import { Observable, map } from 'rxjs';
 import { AuthService } from '../../../core/services/auth.service';
 import { EventoService } from '../../../core/services/evento.service';
 import { OcupacionStands, StandService } from '../../../core/services/stand.service';
@@ -14,12 +14,13 @@ import { ErrorCampo } from '../../../shared/components/error-campo/error-campo';
 import { ModalConfirmacion } from '../../../shared/components/modal-confirmacion/modal-confirmacion';
 import { Paginador } from '../../../shared/components/paginador/paginador';
 import { formatoPrecio } from '../../../shared/utils/precio';
+import { estadoPagoDe } from '../../../shared/utils/pago';
 
 const POR_PAGINA = 10;
 
 // Acciones que piden confirmación en esta pantalla
 interface Accion {
-  tipo: 'eliminar' | 'cancelarReserva';
+  tipo: 'eliminar' | 'cancelarReserva' | 'rechazarCancelacion';
   stand: Stand;
 }
 
@@ -77,9 +78,20 @@ export class GestionStands {
   readonly tituloModal = computed(() => {
     const a = this.accion();
     if (!a) return '';
-    return a.tipo === 'eliminar'
-      ? `¿Eliminar el stand ${a.stand.numeroStand}?`
+    if (a.tipo === 'eliminar') return `¿Eliminar el stand ${a.stand.numeroStand}?`;
+    if (a.tipo === 'rechazarCancelacion') {
+      return `¿Rechazar el pedido de cancelación del stand ${a.stand.numeroStand}?`;
+    }
+    return this.pidioCancelar(a.stand)
+      ? `¿Aprobar la cancelación del stand ${a.stand.numeroStand}?`
       : `¿Cancelar la reserva del stand ${a.stand.numeroStand}?`;
+  });
+
+  readonly textoConfirmar = computed(() => {
+    const a = this.accion();
+    if (a?.tipo === 'eliminar') return 'Eliminar';
+    if (a?.tipo === 'rechazarCancelacion') return 'Rechazar pedido';
+    return a && this.pidioCancelar(a.stand) ? 'Aprobar cancelación' : 'Cancelar reserva';
   });
 
   readonly mensajeModal = computed(() => {
@@ -87,7 +99,13 @@ export class GestionStands {
     if (!a) return '';
     if (a.tipo === 'eliminar') return 'Se borra el stand y no se puede deshacer.';
     const quien = a.stand.nombreUsuario ?? 'una usuaria';
-    return `El stand ${a.stand.numeroStand} está reservado por ${quien}. Va a quedar disponible de nuevo.`;
+    if (a.tipo === 'rechazarCancelacion') {
+      return `${quien} pidió cancelar el stand ${a.stand.numeroStand}. Si lo rechazás, el stand sigue pagado y a su nombre.`;
+    }
+    const aviso = this.requiereDevolucion(a.stand)
+      ? ' Ya fue pagado: la devolución del dinero la hacés vos desde Mercado Pago.'
+      : '';
+    return `El stand ${a.stand.numeroStand} está reservado por ${quien}. Va a quedar disponible de nuevo.${aviso}`;
   });
 
   constructor() {
@@ -183,6 +201,31 @@ export class GestionStands {
     });
   }
 
+  // Texto del pago de un stand ocupado: "Pagado", "Pago pendiente" o "Pidió cancelar"
+  textoPago(stand: Stand): string {
+    switch (estadoPagoDe(stand)) {
+      case 'PAGADO':
+        return 'Pagado';
+      case 'PENDIENTE':
+        return 'Pago pendiente';
+      case 'CANCELACION_SOLICITADA':
+        return 'Pidió cancelar';
+      default:
+        return '';
+    }
+  }
+
+  // La emprendedora pidió cancelar un stand ya pagado: la organizadora decide
+  pidioCancelar(stand: Stand): boolean {
+    return estadoPagoDe(stand) === 'CANCELACION_SOLICITADA';
+  }
+
+  // Si ya pagó, al cancelar hay que devolverle el dinero a mano desde Mercado Pago
+  private requiereDevolucion(stand: Stand): boolean {
+    const pago = estadoPagoDe(stand);
+    return pago === 'PAGADO' || pago === 'CANCELACION_SOLICITADA';
+  }
+
   // Un stand ocupado no se edita
   editar(stand: Stand): void {
     if (!stand.estadoStand || !this.puedeEditar()) return;
@@ -217,6 +260,12 @@ export class GestionStands {
     this.pedir({ tipo: 'cancelarReserva', stand });
   }
 
+  // Solo con un pedido de cancelación abierto
+  pedirRechazarCancelacion(stand: Stand): void {
+    if (!this.pidioCancelar(stand)) return;
+    this.pedir({ tipo: 'rechazarCancelacion', stand });
+  }
+
   private pedir(accion: Accion): void {
     this.mensajeOk.set('');
     this.errorModal.set(null);
@@ -237,14 +286,29 @@ export class GestionStands {
 
     this.procesando.set(true);
     this.errorModal.set(null);
-    const llamada =
-      tipo === 'eliminar'
-        ? this.standService
-            .eliminar(stand.idStand)
-            .pipe(map(() => `El stand ${stand.numeroStand} se eliminó.`))
-        : this.standService
-            .cancelarReserva(stand.idStand)
-            .pipe(map(() => `Se canceló la reserva del stand ${stand.numeroStand}.`));
+    let llamada: Observable<string>;
+    if (tipo === 'eliminar') {
+      llamada = this.standService
+        .eliminar(stand.idStand)
+        .pipe(map(() => `El stand ${stand.numeroStand} se eliminó.`));
+    } else if (tipo === 'rechazarCancelacion') {
+      llamada = this.standService
+        .rechazarCancelacion(stand.idStand)
+        .pipe(
+          map(() => `Rechazaste el pedido de cancelación del stand ${stand.numeroStand}: sigue pagado.`),
+        );
+    } else {
+      const devolver = this.requiereDevolucion(stand);
+      llamada = this.standService
+        .cancelarReserva(stand.idStand)
+        .pipe(
+          map(() =>
+            devolver
+              ? `Se canceló la reserva del stand ${stand.numeroStand}. Acordate de devolver el dinero desde Mercado Pago.`
+              : `Se canceló la reserva del stand ${stand.numeroStand}.`,
+          ),
+        );
+    }
 
     llamada.subscribe({
       next: (mensaje) => {
